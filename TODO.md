@@ -65,7 +65,7 @@
 - Ayrıca: oturum yokken flow.google.com artık /about tanıtım sayfasına gidiyor; program girişe yönlendiriyor → `lib/flow.js` connect (isAbout, LOGIN_URL)
 - Mac'te test edildi (bağlantı + selfTest OK). Windows'ta denenmedi
 
-## 29 Kas: Animasyon modu (eski adı Çöp Adam Animasyonu) (yerelde, YAYINLANMADI)
+## 29-30 Kas: Animasyon modu (eski adı Çöp Adam Animasyonu) (v0.2.0, YAYINDA)
 - Video: "Gemini 4 Hydrogen ile İstediğin Konseptte Çöp Adam Animasyonu Yap" + `promptlar-ai-video-studio.pdf` (ana prompt → `assets/cizgi-prompt.txt`)
 - Akış: Konsept (PDF'teki 11 + kendi) / dil / format (yatay-Shorts, varsayılan yok) / süre → Gemini 10 fikir (⭐ editör seçimi) → A/B senaryo (düzenlenebilir, değişiklik iste) → seslendirme (Gemini TTS veya kendi MP3/WAV/M4A) → Gemini HTML animasyon → program kareleri çizip MP4 yapar → `src/app.js` (wAnim), `main.js` (anim.*), `lib/aistudio.js`, `lib/anim.js`
 - Bağlantı: tarayıcı otomasyonu (kullanıcı seçti; API anahtarı yok), aynı Chrome profili/Google hesabı. Flow kredisi harcamaz
@@ -80,7 +80,8 @@
 - Test 2: "Mirketleri Kandıran Kuş" Shorts 30 sn, uçtan uca başarılı (QA 2 kusur düzeltti, toplam ~11 dk)
 
 ## Sıradaki adımlar
-- [ ] Çöp Adam: kullanıcı programdan bir kez denesin (yatay 3 dk); beğenirse v0.2.0 olarak yayınla
+- [x] Animasyon: kullanıcı denedi, v0.2.0 yayınlandı (30 Kas, 3 platform)
+- [ ] Animasyon: üyelere duyur (Google hesabı + AI Studio ücretsiz, Flow kredisi harcamaz, 10-25 dk sürer)
 - [ ] Çöp Adam: kapak görseli / başlık-hashtag önerisi (PDF Bölüm 9) isteğe bağlı eklenebilir
 - [ ] v0.1.9 yayınlandı (25 Kas), Windows üyesinden tekrar denemesini ve hata olursa "Hata raporunu kopyala" metnini iste
 - [ ] Aynı hatayı alan üyeden "Hata raporunu kopyala" çıktısı iste (Teşhis satırı nedeni gösterir)
