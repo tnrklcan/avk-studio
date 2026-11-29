@@ -103,6 +103,7 @@ const busyBox = { logs: [], onStop: null };
 window.avk.on((e) => {
   if (e.type === 'log') { busyBox.logs.push(e.message); renderBusyLogs(); }
   else if (e.type === 'clip') { busyBox.clip = e; renderBusyLogs(); if (e.state === 'done') notify('ok', `Klip ${e.index + 1}/${e.total} hazır`, ''); }
+  else if (e.type === 'anim') { const st = $('#busy .status'), bar = $('#busy .bar i'); if (st) st.textContent = e.label; if (bar) bar.style.width = Math.round(e.pct * 100) + '%'; }
   else if (e.type === 'update') { S.update = e; renderUpdateBanner(); if (e.state !== 'downloading') notify('ok', 'Yeni sürüm var: ' + e.version, 'Güncelleme hazır.'); }
 });
 function renderBusyLogs() {
@@ -297,7 +298,8 @@ const MODES = [
   { id: 'ugc', ico: '🤳', t: 'UGC Video', d: 'Gerçekçi, Türkçe konuşan karakter. İsterseniz ürününüzü de tanıtsın.' },
   { id: 'product', ico: '📦', t: 'Ürün Tanıtımı', d: 'Ürün fotoğraflarınızdan profesyonel tanıtım videosu.' },
   { id: 'history', ico: '🏛️', t: 'Zaman Yolculuğu', d: 'Osmanlı, antik çağlar... Kendinizi tarihin içinde anlatın.' },
-  { id: 'cine', ico: '🎬', t: 'Sinematik Film', d: 'Hayalinizdeki karakter ve hikaye. İstediğiniz kadar uzatın.' }
+  { id: 'cine', ico: '🎬', t: 'Sinematik Film', d: 'Hayalinizdeki karakter ve hikaye. İstediğiniz kadar uzatın.' },
+  { id: 'anim', ico: '✏️', t: 'Animasyon', d: 'Konsepti seçin; Gemini fikri, senaryoyu, sesi ve animasyonu hazırlasın.' }
 ];
 
 function viewHome() {
@@ -413,7 +415,7 @@ let W = null;
 function startMode(id) {
   call('task.start').catch(() => {}); // yeni görev: yeni Flow projesi ve yeni sohbet, görev boyunca aynıları kullanılır
   W = { id, step: 0, files: { ref: [], product: [] }, desc: '', kind: 'photo', nav: [], dir: null, aspect: '9:16' };
-  ({ ugc: wUgc, product: wProduct, history: wHistory, cine: wCine })[id]();
+  ({ ugc: wUgc, product: wProduct, history: wHistory, cine: wCine, anim: wAnim })[id]();
 }
 // Video yönü seçici (dikey 9:16 / yatay 16:9)
 function aspectPicker() {
@@ -692,6 +694,201 @@ function wHistory() {
       }, 'Sahneleri hazırla'), err));
   };
   step1();
+}
+
+// 5) Animasyon (Google AI Studio / Gemini)
+const ANIM_CONCEPTS = [
+  'Tarihin inanılmaz gerçek olayları', 'Bilim, mühendislik ve icatların sırları', 'Hayvanlar ve şaşırtıcı doğa olayları',
+  'Psikoloji ve insan davranışları', 'Para, iş dünyası ve sıra dışı başarı hikayeleri', 'Gizemler, efsaneler ve tuhaf olaylar',
+  'Komedi, kurgu ve ters köşeli hikayeler', 'Alternatif tarih ve "Ya şöyle olsaydı?" senaryoları',
+  'Karışık: farklı kategorilerden en güçlü fikirler', 'Kişisel gelişim ve hayat dersleri', 'Ekonomi, para ve finansal okuryazarlık'
+];
+const ANIM_LANGS = ['Türkçe', 'İngilizce', 'Almanca', 'İspanyolca', 'Fransızca', 'Hintçe'];
+const ANIM_DUR = {
+  shorts: [[25, '20-30 sn'], [40, '30-45 sn'], [55, '45-60 sn']],
+  wide: [[180, '3 dk'], [300, '5 dk'], [480, '8 dk'], [600, '10 dk']]
+};
+const ANIM_VOICES = [
+  { v: '', t: 'Varsayılan' }, { v: 'Koda', t: 'Koda · net, orta-kalın' }, { v: 'Tova', t: 'Tova · tok, yatıştırıcı' },
+  { v: 'Bodi', t: 'Bodi · sakin, kalın' }, { v: 'Lumi', t: 'Lumi · sıcak, kalın' }, { v: 'Nika', t: 'Nika · sıcak, orta' },
+  { v: 'Elio', t: 'Elio · sakin, orta' }, { v: 'Sola', t: 'Sola · yumuşak, ince' }
+];
+const ANIM_STYLES = [
+  { v: 'Narration', t: '🎬 Belgesel anlatıcı' }, { v: 'Friendly', t: '😊 Samimi' }, { v: 'Podcast', t: '🎙️ Sakin, ölçülü' }, { v: 'Promote', t: '⚡ Enerjik' }
+];
+const audioSrc = (p) => 'file://' + encodeURI(p).replace(/#/g, '%23') + '?v=' + Date.now();
+
+function wAnim() {
+  const names = ['Konsept', 'Fikir', 'Senaryo', 'Seslendirme', 'Animasyon'];
+  const T = 'Animasyon';
+  const A = W.anim = W.anim || { concept: ANIM_CONCEPTS[0], language: 'Türkçe', format: null, seconds: null };
+
+  // 1) Konsept, dil, format, süre
+  const step0 = () => {
+    W.nav[0] = step0;
+    const err = h('div');
+    const ownConcept = h('input', { type: 'text', placeholder: 'Kendi konseptinizi yazın (örn: Futbol tarihinin tuhaf anları)' });
+    ownConcept.value = A.ownConcept || '';
+    const ownLang = h('input', { type: 'text', placeholder: 'Başka bir dil yazın (örn: Arapça)' });
+    ownLang.value = A.ownLang || '';
+    const customSec = h('input', { type: 'number', min: '10', max: '1800', placeholder: 'Özel süre (saniye)' });
+    const durBox = h('div');
+    const drawDur = () => {
+      if (!A.format) { durBox.replaceChildren(h('div', { class: 'hint' }, 'Önce formatı seçin.')); return; }
+      const opts = ANIM_DUR[A.format].map(([v, t]) => ({ v, t }));
+      durBox.replaceChildren(chips(opts, () => A.seconds, (v) => { A.seconds = v; customSec.value = ''; }), h('div', { style: 'margin-top:10px' }, customSec),
+        h('div', { class: 'hint' }, 'Öneriler sınır değildir; istediğiniz süreyi saniye olarak yazabilirsiniz. Gerçek süre seslendirmeye göre belirlenir.'));
+    };
+    customSec.addEventListener('input', () => { A.seconds = Math.round(+customSec.value) || null; });
+    drawDur();
+    wFrame(T, names, 0, h('div', { class: 'card stack' },
+      h('p', { class: 'muted' }, 'Gemini (Google AI Studio) size fikir ve senaryo yazar, seslendirir ve mürekkep-kağıt tarzında animasyonunu çizer. Flow kredisi harcanmaz.'),
+      h('div', {}, h('label', { class: 'f' }, 'Hangi konseptte animasyon üretmek istersiniz?'),
+        chips([...ANIM_CONCEPTS.map((c) => ({ v: c, t: c })), { v: 'own', t: '✍️ Kendi konseptim' }], () => A.concept, (v) => { A.concept = v; ownConcept.style.display = v === 'own' ? '' : 'none'; }),
+        h('div', { style: 'margin-top:10px' }, ownConcept)),
+      h('div', {}, h('label', { class: 'f' }, 'Videonun dili hangisi olsun?'),
+        chips([...ANIM_LANGS.map((c) => ({ v: c, t: c })), { v: 'own', t: 'Başka bir dil' }], () => A.language, (v) => { A.language = v; ownLang.style.display = v === 'own' ? '' : 'none'; }),
+        h('div', { style: 'margin-top:10px' }, ownLang)),
+      h('div', {}, h('label', { class: 'f' }, 'Videonuz hangi formatta olsun?'),
+        chips([{ v: 'wide', t: '🖥️ Yatay video (16:9 — 1920×1080)' }, { v: 'shorts', t: '📱 Shorts (9:16 — 1080×1920)' }], () => A.format, (v) => { if (A.format !== v) A.seconds = null; A.format = v; drawDur(); })),
+      h('div', {}, h('label', { class: 'f' }, 'Videonuz kaç saniye veya dakika uzunluğunda olsun?'), durBox),
+      h('button', {
+        class: 'btn', onclick: async () => {
+          A.ownConcept = ownConcept.value.trim(); A.ownLang = ownLang.value.trim();
+          const concept = A.concept === 'own' ? A.ownConcept : A.concept;
+          const language = A.language === 'own' ? A.ownLang : A.language;
+          const bad = (m) => err.replaceChildren(h('div', { class: 'err-box' }, m));
+          if (!concept) return bad('Lütfen kendi konseptinizi yazın.');
+          if (!language) return bad('Lütfen videonun dilini yazın.');
+          if (!A.format) return bad('Lütfen formatı seçin (yatay veya Shorts).');
+          if (!A.seconds || A.seconds < 10) return bad('Lütfen videonun süresini seçin veya yazın (en az 10 sn).');
+          Object.assign(A, { conceptText: concept, languageText: language });
+          const r = await safe(() => job('Fikirler hazırlanıyor', () => call('anim.ideas', { concept, language, format: A.format, seconds: A.seconds }),
+            { stoppable: true, hint: 'Google AI Studio açılıyor, Gemini 10 fikir yazıyor (1-3 dk)...' }), err);
+          if (!r) return;
+          if (!r.ideas || !r.ideas.length) return bad('Gemini fikir listesi döndürmedi, tekrar deneyin.');
+          A.ideas = r;
+          notify('ok', 'Fikirler hazır', '10 fikirden birini seçin.');
+          step1();
+        }
+      }, 'Fikirleri getir'), err));
+    ownConcept.style.display = A.concept === 'own' ? '' : 'none';
+    ownLang.style.display = A.language === 'own' ? '' : 'none';
+  };
+
+  // 2) 10 fikir
+  const step1 = () => {
+    W.nav[1] = step1;
+    const err = h('div');
+    const r = A.ideas, picks = r.picks || [];
+    const pick = async (i) => {
+      const s = await safe(() => job('Senaryolar yazılıyor', () => call('anim.scripts', { idea: i.no }), { stoppable: true, hint: 'Gemini iki farklı senaryo yazıyor (1-3 dk). Google yoğunsa program bekleyip kendisi tekrar dener.' }), err);
+      if (!s) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      A.idea = i; A.scripts = s; A.choice = s.recommended === 'B' ? 'B' : 'A';
+      notify('ok', 'Senaryolar hazır', 'Birini seçin veya değişiklik isteyin.');
+      step2();
+    };
+    wFrame(T, names, 1, h('div', { class: 'stack' },
+      err,
+      r.pick_reason ? h('div', { class: 'hint' }, '⭐ Editör seçimleri: ' + r.pick_reason) : null,
+      ...r.ideas.map((i) => h('div', { class: 'card', style: 'cursor:pointer', onclick: () => pick(i) },
+        h('div', { class: 'row', style: 'justify-content:space-between;align-items:baseline' },
+          h('h3', { style: 'margin:0' }, `${i.no}. ${i.title}`, picks.includes(i.no) ? ' ⭐' : ''),
+          h('span', { class: 'muted small' }, i.status || '')),
+        i.title_tr && i.title_tr !== i.title ? h('div', { class: 'muted small' }, i.title_tr) : null,
+        h('div', { style: 'margin-top:6px' }, h('b', {}, 'Kanca: '), i.hook || ''),
+        h('div', { class: 'small', style: 'margin-top:4px' }, h('b', {}, 'İlk cümle: '), i.first_line || ''),
+        h('div', { class: 'small', style: 'margin-top:4px' }, h('b', {}, 'Sürpriz: '), i.reveal || ''),
+        i.beats && i.beats.length ? h('div', { class: 'muted small', style: 'margin-top:4px' }, '🎬 ' + i.beats.join(' → ')) : null)),
+      h('div', { class: 'hint' }, 'Bir fikre tıklayın; Gemini o fikir için iki senaryo yazar.')));
+  };
+
+  // 3) Senaryo A / B
+  const step2 = () => {
+    W.nav[2] = step2;
+    const err = h('div');
+    const s = A.scripts;
+    const ta = h('textarea', { style: 'min-height:260px' });
+    const meta = h('div', { class: 'muted small' });
+    const draw = () => {
+      const sc = (s.scripts && s.scripts[A.choice]) || {};
+      ta.value = A.edited && A.edited[A.choice] != null ? A.edited[A.choice] : (sc.text || '');
+      const words = ta.value.trim().split(/\s+/).filter(Boolean).length;
+      meta.textContent = `${words} kelime · tahmini ${Math.round(words / 2.5)} sn (gerçek süre seslendirmeye göre belirlenir)`;
+    };
+    ta.addEventListener('input', () => { A.edited = A.edited || {}; A.edited[A.choice] = ta.value; const w = ta.value.trim().split(/\s+/).filter(Boolean).length; meta.textContent = `${w} kelime · tahmini ${Math.round(w / 2.5)} sn`; });
+    const rev = h('input', { type: 'text', placeholder: 'Değişiklik isteyin (örn: daha esprili olsun, sonu daha çarpıcı)' });
+    draw();
+    wFrame(T, names, 2, h('div', { class: 'card stack' },
+      h('h2', {}, s.title || A.idea.title),
+      h('div', {}, h('label', { class: 'f' }, 'Senaryo sürümü'),
+        chips([{ v: 'A', t: 'A · Sohbet havasında' + (s.recommended === 'A' ? ' ⭐' : '') }, { v: 'B', t: 'B · Merak odaklı' + (s.recommended === 'B' ? ' ⭐' : '') }], () => A.choice, (v) => { A.choice = v; draw(); })),
+      s.why ? h('div', { class: 'hint' }, '⭐ Öneri: ' + s.why) : null,
+      ta, meta,
+      s.visual_plan ? h('details', {}, h('summary', {}, 'Görsel plan'), h('div', { class: 'small' }, s.visual_plan)) : null,
+      s.sources ? h('details', {}, h('summary', {}, 'Kaynak ve doğruluk notları'), h('div', { class: 'small' }, s.sources)) : null,
+      h('div', { class: 'row' }, rev, h('button', {
+        class: 'btn ghost small', onclick: async () => {
+          if (!rev.value.trim()) return toast('Ne değişsin, yazın.');
+          const r = await safe(() => job('Senaryo yeniden yazılıyor', () => call('anim.scripts', { revision: rev.value.trim() }), { stoppable: true }), err);
+          if (!r) return;
+          A.scripts = r; A.edited = null; A.choice = r.recommended === 'B' ? 'B' : 'A'; step2();
+        }
+      }, 'Değiştir')),
+      h('button', {
+        class: 'btn', onclick: () => {
+          if (ta.value.trim().split(/\s+/).length < 15) return err.replaceChildren(h('div', { class: 'err-box' }, 'Senaryo çok kısa.'));
+          A.script = ta.value.trim(); A.title = s.title || A.idea.title; A.voice = null; step3();
+        }
+      }, 'Bu senaryoyla devam et'), err));
+  };
+
+  // 4) Seslendirme: yapay zeka sesi veya kendi kaydı
+  const step3 = () => {
+    W.nav[3] = step3;
+    const err = h('div');
+    const ready = A.voice ? h('div', { class: 'card stack' },
+      h('b', {}, `✓ Seslendirme hazır (${fmtDur(Math.round(A.voice.duration))})`),
+      h('audio', { controls: true, src: audioSrc(A.voice.file), style: 'width:100%' })) : null;
+    const tts = async () => {
+      const dir = await ensureDir(A.title || T);
+      const v = await safe(() => job('Seslendirme üretiliyor', () => call('anim.tts', { text: A.script, dir, voice: A.ttsVoice || '', style: A.ttsStyle || 'Narration' }), { stoppable: true, hint: 'Gemini senaryoyu sesli okuyor (Google AI Studio). Uzun metin parça parça üretilir...' }), err);
+      if (!v) return;
+      A.voice = v; notify('ok', 'Seslendirme hazır', ''); step3();
+    };
+    const own = async () => {
+      const files = await call('files.pickAudio');
+      if (!files.length) return;
+      const dir = await ensureDir(A.title || T);
+      const v = await safe(() => job('Ses kaydı hazırlanıyor', () => call('anim.useAudio', { files: files.map((f) => f.path), dir })), err);
+      if (!v) return;
+      A.voice = v; step3();
+    };
+    const make = async () => {
+      const dir = await ensureDir(A.title || T);
+      const r = await safe(() => job('Animasyon hazırlanıyor', () => call('anim.make', { script: A.script, narration: A.voice.file, duration: A.voice.duration, format: A.format, dir, title: A.title }),
+        { stoppable: true, hint: 'Gemini kaydı dinleyip animasyonu kodluyor (5-15 dk). Program kareleri çizip MP4 yapar, sonra Gemini kareleri kontrol edip kusur varsa düzeltir. Toplam 10-25 dk sürebilir; bilgisayarı kapatmayın.' }), err);
+      if (!r) return;
+      notify('ok', 'Animasyon hazır 🎉', A.title || '');
+      viewResult(r);
+    };
+    wFrame(T, names, 3, h('div', { class: 'stack' },
+      h('div', { class: 'card stack' },
+        h('h2', {}, 'Seslendirme'),
+        h('p', { class: 'muted' }, 'Animasyon seslendirmeye göre zamanlanır. Kendi sesinizi (ya da ElevenLabs kaydını) yükleyebilir veya Gemini\'nin yapay zeka sesini kullanabilirsiniz.'),
+        h('div', {}, h('label', { class: 'f' }, 'Yapay zeka sesi: konuşmacı'), chips(ANIM_VOICES, () => A.ttsVoice || '', (v) => { A.ttsVoice = v; })),
+        h('div', {}, h('label', { class: 'f' }, 'Okuma stili'), chips(ANIM_STYLES, () => A.ttsStyle || 'Narration', (v) => { A.ttsStyle = v; })),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn ghost', onclick: tts }, A.voice ? '🔁 Yapay zeka sesiyle yeniden seslendir' : '🤖 Yapay zeka sesiyle seslendir'),
+          h('button', { class: 'btn ghost', onclick: own }, '🎙️ Kendi ses kaydımı yükle')),
+        h('div', { class: 'hint' }, 'Kayıt: tek anlatıcı, müziksiz, MP3/WAV/M4A. Birden fazla parça seçerseniz ad sırasıyla birleştirilir.'),
+        h('details', {}, h('summary', {}, 'Okunacak metin'), h('div', { class: 'small', style: 'white-space:pre-wrap' }, A.script))),
+      ready,
+      A.voice ? h('button', { class: 'btn', onclick: make }, '🎬 Animasyonu yap') : null,
+      err));
+  };
+
+  step0();
 }
 
 // 4) Sinematik

@@ -1,5 +1,5 @@
 # TODO - AVK Sinema (eski ad: AVK Studio)
-**Son güncelleme:** 25 Kasım 2026
+**Son güncelleme:** 29 Kasım 2026
 **Devam eden iş:** AVK Sinema v0.1.8 yayında (25 Kas 2026, 3 platform dosyası yüklü). Üyelerden hata raporu/geri bildirim bekleniyor; gerçek üretimle (kredi) test sırada.
 
 ## Yapıldı
@@ -65,7 +65,23 @@
 - Ayrıca: oturum yokken flow.google.com artık /about tanıtım sayfasına gidiyor; program girişe yönlendiriyor → `lib/flow.js` connect (isAbout, LOGIN_URL)
 - Mac'te test edildi (bağlantı + selfTest OK). Windows'ta denenmedi
 
+## 29 Kas: Animasyon modu (eski adı Çöp Adam Animasyonu) (yerelde, YAYINLANMADI)
+- Video: "Gemini 4 Hydrogen ile İstediğin Konseptte Çöp Adam Animasyonu Yap" + `promptlar-ai-video-studio.pdf` (ana prompt → `assets/cizgi-prompt.txt`)
+- Akış: Konsept (PDF'teki 11 + kendi) / dil / format (yatay-Shorts, varsayılan yok) / süre → Gemini 10 fikir (⭐ editör seçimi) → A/B senaryo (düzenlenebilir, değişiklik iste) → seslendirme (Gemini TTS veya kendi MP3/WAV/M4A) → Gemini HTML animasyon → program kareleri çizip MP4 yapar → `src/app.js` (wAnim), `main.js` (anim.*), `lib/aistudio.js`, `lib/anim.js`
+- Bağlantı: tarayıcı otomasyonu (kullanıcı seçti; API anahtarı yok), aynı Chrome profili/Google hesabı. Flow kredisi harcamaz
+- AI Studio dersleri: uzun mesajlar ekrandan çıkınca içerik boşalır (işaret yerine mesaj sırası kullanılır); HTML kod bloğu önizlemeye döner, metin sayfadan kalkar → "Download code" düğmesiyle indirilir; "Drive'a kaydet" penceresi "Temporary chat" ile kapatılır; TTS: generate-speech > "The Master Storyteller" örneği, tek blok, Run, Download (WAV, ~600 karakterlik parçalar)
+- Entegrasyon sözleşmesi (prompta eklenir): window.DURATION, renderAt(t), AVK.canvas/ready/renderBed (müzik+efekt). Kod hatasında Gemini'ye otomatik düzelttirme (en fazla 2 kez)
+- Test (Mac): Shorts 34 sn "Onbaşı Wojtek" uçtan uca başarılı → `AVK-Studio Test/Cop Adam Animasyonu/`. Gemini ~5 dk kodladı, render 20 sn. İlk denemede Gemini kodunda hata çıktı; otomatik düzeltme döngüsü gerçek akışta henüz denenmedi
+- Windows'ta ve yatay (16:9) uzun videoda denenmedi
+- 29 Kas akşam, kullanıcı geri bildirimi "çöp adam çizgileri karakterlere karışmış": sebep Gemini kodunda fill→clip→yeni yol→restore→stroke hatası (kafalarda kaymış halka). Kalıcı çözüm `assets/canvas-guard.js` (HTML başına eklenir, clip yolunu restore sonrası geri yükler) + prompta çizim kuralları 5-9 (opak karakter, iç içe geçme yok, yazı yüz örtmez, altyazı yok)
+- Kullanıcının eklediği eğitim videosundan (Build/New App yöntemi) eklenenler: ses MP3'ü Gemini'ye yüklenir ("seslendirme" yazısıyla), seslendirmede konuşmacı (Koda, Tova...) + stil (Narration...) seçimi, "Acknowledge" medya onayı otomatik
+- Görsel kalite kontrolü: bitmiş videodan 8 kare (kontrol-kareleri.jpg) Gemini'ye gösterilir, kusur varsa bir kez düzelttirilir (ilk sürüm "-ilk-surum.mp4" olarak saklanır). Üretim mantığı `lib/anim.js` make()
+- 29 Kas gece: kullanıcı "fikri 2 kez seçtiriyor" + AI Studio "Failed to generate content: service is unavailable" bildirdi. Sebep Google tarafı yoğunluk; program hatayı tanımıyordu. Çözüm `lib/aistudio.js` BUSY_RE + ask() 30/60/120 sn bekleyip otomatik tekrar; hata kutusu fikir listesinin üstünde. Gerçek yoğunlukta test edildi, 2 kez otomatik kurtardı
+- Test 2: "Mirketleri Kandıran Kuş" Shorts 30 sn, uçtan uca başarılı (QA 2 kusur düzeltti, toplam ~11 dk)
+
 ## Sıradaki adımlar
+- [ ] Çöp Adam: kullanıcı programdan bir kez denesin (yatay 3 dk); beğenirse v0.2.0 olarak yayınla
+- [ ] Çöp Adam: kapak görseli / başlık-hashtag önerisi (PDF Bölüm 9) isteğe bağlı eklenebilir
 - [ ] v0.1.9 yayınlandı (25 Kas), Windows üyesinden tekrar denemesini ve hata olursa "Hata raporunu kopyala" metnini iste
 - [ ] Aynı hatayı alan üyeden "Hata raporunu kopyala" çıktısı iste (Teşhis satırı nedeni gösterir)
 - [ ] İsteğe bağlı (v0.1.6): açık kalan programda periyodik güncelleme kontrolü (şu an yalnızca açılışta kontrol ediyor, `main.js` checkUpdate)

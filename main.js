@@ -12,6 +12,9 @@ const chat = require('./lib/chat');
 const flow = require('./lib/flow');
 const T = require('./lib/templates');
 const pipeline = require('./lib/pipeline');
+const aistudio = require('./lib/aistudio');
+const anim = require('./lib/anim');
+let animCancelled = false;
 
 let win = null;
 app.setName('AVK Sinema');
@@ -178,7 +181,40 @@ const api = {
     return out;
   },
   'video.merge': ({ files, dir, title }) => pipeline.merge({ files, dir, title }),
-  'job.cancel': () => { pipeline.cancel(); return true; },
+  // --- çöp adam animasyonu (Google AI Studio) ---
+  'files.pickAudio': async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Ses', extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg'] }] });
+    if (r.canceled) return [];
+    return r.filePaths.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true })).map((p) => ({ path: p, name: path.basename(p) }));
+  },
+  'anim.ideas': async (args) => {
+    animCancelled = false;
+    aistudio.newChat();
+    await aistudio.connect(log, { cancelled: () => animCancelled });
+    log('Gemini\'ye konsept gönderildi, 10 fikir hazırlanıyor...');
+    return aistudio.askJson(anim.ideasPrompt(args), { log, cancelled: () => animCancelled, label: 'Gemini fikir üretiyor', timeout: 10 * 60 * 1000 });
+  },
+  'anim.scripts': async ({ idea, revision }) => {
+    animCancelled = false;
+    return aistudio.askJson(anim.scriptsPrompt({ idea, revision }), { log, cancelled: () => animCancelled, label: 'Gemini senaryo yazıyor', timeout: 10 * 60 * 1000 });
+  },
+  'anim.tts': async ({ text, dir, voice, style }) => {
+    animCancelled = false;
+    const parts = await aistudio.tts(text, dir, { log, cancelled: () => animCancelled, voice, style });
+    return anim.prepareNarration(parts, path.join(dir, 'anlatim.wav'));
+  },
+  'anim.useAudio': ({ files, dir }) => {
+    log('Ses kaydı hazırlanıyor...');
+    return anim.prepareNarration(files, path.join(dir, 'anlatim.wav'));
+  },
+  'anim.make': async ({ script, narration, duration, format, dir, title }) => {
+    animCancelled = false;
+    const res = await anim.make({ script, narration, duration, format, dir, title, log, cancelled: () => animCancelled, progress: (p) => emit({ type: 'anim', ...p }) });
+    const rec = { title: res.title, final: res.final, parts: [res.final], date: new Date().toISOString() };
+    if (!store.updateProject(dir, rec)) store.addProject({ id: dir, dir, ...rec });
+    return { final: res.final };
+  },
+  'job.cancel': () => { pipeline.cancel(); animCancelled = true; connectCancelled = true; return true; },
   'projects.list': () => store.get('projects').filter((p) => p.final && fs.existsSync(p.final)),
 
   // --- yönetici ---
