@@ -124,3 +124,8 @@ th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spa
 .bell-item .bx { color: var(--muted); font-size: 13px; margin-top: 2px; }
 .bell-item .bm { color: #A59A90; font-size: 12px; margin-top: 4px; }
 .bell-item.err .bt { color: var(--err); }
+
+.modal-bg { position: fixed; inset: 0; background: rgba(30,20,10,.45); display: grid; place-items: center; z-index: 70; }
+.modal { background: #fff; border-radius: 18px; padding: 24px 26px; width: 520px; max-width: 92vw; box-shadow: 0 20px 60px rgba(0,0,0,.25); color: var(--ink); }
+.modal h3 { margin: 0 0 8px; font-size: 22px; }
+.modal textarea { width: 100%; box-sizing: border-box; }

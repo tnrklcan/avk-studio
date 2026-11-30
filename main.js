@@ -23,7 +23,8 @@ if (!process.env.AVK_TEST) app.setPath('userData', path.join(app.getPath('appDat
 const emit = (evt) => { if (win && !win.isDestroyed()) win.webContents.send('evt', evt); };
 const recent = [];
 const stamp = () => new Date().toLocaleTimeString('tr-TR');
-const log = (m) => { recent.push(stamp() + ' ' + m); if (recent.length > 30) recent.shift(); emit({ type: 'log', message: m }); };
+const log = (m) => { recent.push(stamp() + ' ' + m); if (recent.length > 30) recent.shift(); diag.line(m); emit({ type: 'log', message: m }); };
+const diag = require('./lib/diag');
 let connectCancelled = false;
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -134,6 +135,24 @@ const api = {
     });
     if (r.canceled) return [];
     return r.filePaths.map((p) => ({ path: p, name: path.basename(p), dataUrl: dataUrl(p) }));
+  },
+  'report.save': async ({ note, user }) => {
+    const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+    const name = `AVK-Hata-Raporu-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.zip`;
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('desktop'), name), filters: [{ name: 'ZIP', extensions: ['zip'] }] });
+    if (r.canceled || !r.filePath) return null;
+    const os = require('os');
+    const head = [
+      'AVK Sinema hata raporu',
+      'Sürüm: ' + app.getVersion() + ' | ' + process.platform + ' ' + process.arch + ' (' + os.release() + ') | Tarayıcı: ' + browser.info(),
+      'Ekran: ' + require('electron').screen.getAllDisplays().map((x) => x.size.width + 'x' + x.size.height + ' ölçek ' + x.scaleFactor).join(', '),
+      'Üye: ' + (user || '-'),
+      'Rapor tarihi: ' + d.toLocaleString('tr-TR'),
+      'Üyenin notu: ' + (note || '-')
+    ].join('\n');
+    diag.saveZip(r.filePath, head);
+    shell.showItemInFolder(r.filePath);
+    return r.filePath;
   },
   'files.dataUrl': ({ path: p }) => dataUrl(p),
   'files.reveal': ({ path: p }) => { shell.showItemInFolder(p); return true; },
@@ -268,12 +287,15 @@ ipcMain.handle('api', async (_e, name, args) => {
     const msg = friendly(e);
     const last = recent.length ? recent[recent.length - 1].replace(/^\S+\s/, '') : '';
     const where = /^Sayfada beklenen öğe/.test(msg) && last ? '\n(Son adım: ' + last.slice(0, 120) + ')' : '';
-    return { error: msg + where, code: e.code, site: e.site, detail: report(name, e, msg) };
+    const detail = report(name, e, msg);
+    if (e.code !== 'CANCELLED') diag.error(detail, browser.openPages()).catch(() => {});
+    return { error: msg + where, code: e.code, site: e.site, detail };
   }
 });
 
 app.whenReady().then(() => {
   store.init(app.getPath('userData'));
+  diag.init(app.getPath('userData'));
   if (process.platform === 'darwin' && app.dock) { try { app.dock.setIcon(path.join(__dirname, 'assets', 'icon.png')); } catch (_) { /* sessiz */ } }
   createWindow();
   setTimeout(checkUpdate, 4000);

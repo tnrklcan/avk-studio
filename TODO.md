@@ -1,5 +1,5 @@
 # TODO - AVK Sinema (eski ad: AVK Studio)
-**Son güncelleme:** 29 Kasım 2026
+**Son güncelleme:** 30 Kasım 2026
 **Devam eden iş:** AVK Sinema v0.1.8 yayında (25 Kas 2026, 3 platform dosyası yüklü). Üyelerden hata raporu/geri bildirim bekleniyor; gerçek üretimle (kredi) test sırada.
 
 ## Yapıldı
@@ -78,6 +78,16 @@
 - Görsel kalite kontrolü: bitmiş videodan 8 kare (kontrol-kareleri.jpg) Gemini'ye gösterilir, kusur varsa bir kez düzelttirilir (ilk sürüm "-ilk-surum.mp4" olarak saklanır). Üretim mantığı `lib/anim.js` make()
 - 29 Kas gece: kullanıcı "fikri 2 kez seçtiriyor" + AI Studio "Failed to generate content: service is unavailable" bildirdi. Sebep Google tarafı yoğunluk; program hatayı tanımıyordu. Çözüm `lib/aistudio.js` BUSY_RE + ask() 30/60/120 sn bekleyip otomatik tekrar; hata kutusu fikir listesinin üstünde. Gerçek yoğunlukta test edildi, 2 kez otomatik kurtardı
 - Test 2: "Mirketleri Kandıran Kuş" Shorts 30 sn, uçtan uca başarılı (QA 2 kusur düzeltti, toplam ~11 dk)
+
+## 30 Kas: Windows üyeleri "Sayfada beklenen öğe görünmedi" (yerelde, YAYINLANMADI)
+- Hata resmi: `AVK-Studio Hatalar/Ekran görüntüsü 2026-11-30 201037.png` (Hakan Kurt, Windows, kurulumda "Flow: yeni proje açılıyor"; 3 kez). Başka üye: "Flow: video ayarları yapılıyor" adımında aynı hata
+- Mac'te aynı adımlar sorunsuz (test/diag-flow.js, kredi harcamaz). Kesin neden bilinmiyor; tahmin: Flow'un yeni tanıtım/bilgi penceresi düğmelerin üstünü kapatıyor ya da yavaş bilgisayar
+- Düzeltme → `lib/flow.js`: dismissPopups (pencereleri kapatır), proje sayfasında yazı kutusunu 90 sn bekler, ayar düğmesini 45 sn bekler + 4 deneme; hata olursa açık pencere metni + pencere boyutu mesaja eklenir (pageHint)
+- Hata bildir özelliği: üst menüde "⚠️ Hata bildir" + hata kutusunda "Hata raporu dosyası kaydet" → masaüstüne `AVK-Hata-Raporu-<tarih>.zip` (rapor.txt: sürüm/sistem/ekran, üyenin notu, tüm hata raporları + sayfa özeti, son 500 adım; hata anındaki tarayıcı ekran görüntüleri, en fazla 8). Kayıtlar `<userData>/logs/` (avk-kayit.txt, hatalar.txt, 1 MB sınır), e-postalar [e-posta] ile gizlenir → `lib/diag.js`, `main.js` (report.save, diag.error), `lib/browser.js` (openPages), `src/app.js` (reportBox), `src/styles.css` (.modal)
+- Üye ZIP gönderince: zip'i `AVK-Studio Hatalar/`'a koy, rapor.txt + ekran-*.jpg incelenir
+- Animasyon 3 dk şikayeti (Windows üyesi: "1,5 saat sürdü, olmadı"). Neden bilinmiyor. Önlemler → `lib/anim.js`: kare partisine 2 dk sınır (takılırsa Gemini düzeltir), sampleCheck 90 sn sınır + kare süresi ölçümü (sonda başın 4 katı ve 250 ms üstü ya da 700 ms üstü → Gemini'ye hız düzeltmesi), prompta kural 10 (renderAt sabit sürede)
+- Mac test 3 dk 18 sn yatay (Shackleton): TTS 1,5 dk, Google 2 kez yoğun (otomatik kurtardı), Gemini ~6,5 dk, render 100 sn, toplam ~12 dk, video iyi → `AVK-Studio Test/Animasyon 3dk/`, betik `test/anim-3dk.js`. Kalite kontrolü adımı testte çalışmadı (test betiğinde ana pencere yok, Electron pencere kapanınca çıktı; gerçek programda sorun değil)
+- Sıradaki: kullanıcı onaylarsa v0.2.1 yayını; hata sürerse üyeden yeni hata metnini iste (artık nedeni gösterir)
 
 ## Sıradaki adımlar
 - [x] Animasyon: kullanıcı denedi, v0.2.0 yayınlandı (30 Kas, 3 platform)

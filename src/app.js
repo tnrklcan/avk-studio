@@ -136,7 +136,7 @@ function errBox(e) {
   return h('div', { class: 'err-box' }, e.message || String(e),
     e.detail ? h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn small', onclick: async (ev) => {
       try { await navigator.clipboard.writeText(e.detail); ev.target.textContent = 'Kopyalandı ✓'; } catch (_) { toast('Kopyalanamadı'); }
-    } }, 'Hata raporunu kopyala'), h('span', { class: 'muted small', style: 'margin-left:8px' }, 'Kopyalayıp bize gönderin')) : null);
+    } }, 'Hata raporunu kopyala'), h('button', { class: 'btn small', style: 'margin-left:8px', onclick: reportBox }, 'Hata raporu dosyası kaydet'), h('span', { class: 'muted small', style: 'margin-left:8px' }, 'Dosyayı bize gönderin')) : null);
 }
 async function safe(fn, host) {
   try { return await fn(); }
@@ -160,9 +160,32 @@ function renderUpdateBanner() {
   const w = $('.wrap'); if (w) w.prepend(b);
 }
 
+// ---------- hata bildir ----------
+function reportBox() {
+  document.querySelector('.modal-bg')?.remove();
+  const note = h('textarea', { rows: '3', placeholder: 'Örn: Sinematik modunda video üretirken hata verdi.' });
+  const close = () => bg.remove();
+  const btn = h('button', { class: 'btn', onclick: async () => {
+    btn.disabled = true;
+    try {
+      const p = await call('report.save', { note: note.value.trim(), user: S.user ? (S.user.full_name || '') : '' });
+      if (p) { close(); toast('Hata raporu kaydedildi. Dosyayı bize gönderin.'); }
+    } catch (e) { toast(e.message); }
+    finally { btn.disabled = false; }
+  } }, 'Hata raporunu kaydet');
+  const bg = h('div', { class: 'modal-bg', onclick: (e) => { if (e.target === bg) close(); } },
+    h('div', { class: 'modal' },
+      h('h3', {}, 'Hata bildir'),
+      h('p', { class: 'muted' }, 'Program, son adımlarını ve hata anındaki ekran görüntülerini tek bir dosyada (ZIP) toplar. Bu dosyayı kaydedip topluluktan bize gönderin. Şifreniz dosyaya yazılmaz.'),
+      h('label', { class: 'f' }, 'Ne yapıyordunuz? (isteğe bağlı)'), note,
+      h('div', { class: 'row', style: 'margin-top:14px;gap:10px' }, btn, h('button', { class: 'btn ghost', onclick: close }, 'Vazgeç'))));
+  document.body.append(bg);
+  note.focus();
+}
+
 function topbar(extra) {
   return h('div', { class: 'top' }, logo(),
-    h('div', { class: 'right' }, S.user ? bellEl() : null, S.user ? h('span', {}, S.user.full_name || S.user.email) : null, extra));
+    h('div', { class: 'right' }, S.user ? h('button', { class: 'btn ghost small', title: 'Hata raporu oluştur', onclick: reportBox }, '⚠️ Hata bildir') : null, S.user ? bellEl() : null, S.user ? h('span', {}, S.user.full_name || S.user.email) : null, extra));
 }
 
 function stepper(names, cur) {
