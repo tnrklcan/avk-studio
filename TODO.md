@@ -87,7 +87,8 @@
 - Üye ZIP gönderince: zip'i `AVK-Studio Hatalar/`'a koy, rapor.txt + ekran-*.jpg incelenir
 - Animasyon 3 dk şikayeti (Windows üyesi: "1,5 saat sürdü, olmadı"). Neden bilinmiyor. Önlemler → `lib/anim.js`: kare partisine 2 dk sınır (takılırsa Gemini düzeltir), sampleCheck 90 sn sınır + kare süresi ölçümü (sonda başın 4 katı ve 250 ms üstü ya da 700 ms üstü → Gemini'ye hız düzeltmesi), prompta kural 10 (renderAt sabit sürede)
 - Mac test 3 dk 18 sn yatay (Shackleton): TTS 1,5 dk, Google 2 kez yoğun (otomatik kurtardı), Gemini ~6,5 dk, render 100 sn, toplam ~12 dk, video iyi → `AVK-Studio Test/Animasyon 3dk/`, betik `test/anim-3dk.js`. Kalite kontrolü adımı testte çalışmadı (test betiğinde ana pencere yok, Electron pencere kapanınca çıktı; gerçek programda sorun değil)
-- Sıradaki: kullanıcı onaylarsa v0.2.1 yayını; hata sürerse üyeden yeni hata metnini iste (artık nedeni gösterir)
+- v0.2.1 YAYINDA (1 Ara 2026, commit 1b62c40, 3 platform derlemesi başarılı)
+- Sıradaki: Hakan Kurt ve animasyon üyesine güncelleyip tekrar denemelerini, hata olursa "Hata bildir" ZIP dosyasını topluluktan göndermelerini söyle; hata sürerse üyeden yeni hata metnini iste (artık nedeni gösterir)
 
 ## Sıradaki adımlar
 - [x] Animasyon: kullanıcı denedi, v0.2.0 yayınlandı (30 Kas, 3 platform)
