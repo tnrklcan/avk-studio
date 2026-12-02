@@ -120,3 +120,8 @@
 - Test sırasında aynı anda birden fazla Chrome/süreç açma: profil kilitlenir (`pkill -f "AVK Studio/browser-profile"` ile temizle).
 - Yeni sürüm yayını: `package.json` sürümünü artır, `git tag vX.Y.Z && git push origin vX.Y.Z` (akış kendisi derler ve yayınlar).
 - Kullanıcı verileri `~/Library/Application Support/AVK Studio` (ad değişse de aynı kalır).
+
+## 2 Ara: Flow ajan modu (v0.2.2)
+- Windows üyesi (v0.2.1, rapor 01.12 20:56): "Flow ayar düğmesi bulunamadı". Sebep: Flow ajanı yan panelde açık; ayar düğmesi yok
+- Düzeltme → `lib/flow.js` leaveAgent (paneli ve ajan anahtarını kapatır). Test: `test/diag-agent.js <klasör>` (kredisiz; `AVK_SUB=1` ajan ayarları sayfası). Mac'te 3 durum da geçti
+- [ ] Raporu gönderen üyeye güncellemesini söyle
