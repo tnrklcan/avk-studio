@@ -2,11 +2,15 @@
 **Son güncelleme:** 13 Aralık 2026
 **Devam eden iş:** v0.2.2 yayında; "Flow ayar düğmesi bulunamadı" hatası alan Serdar Öztürk ve Hakan Kurt güncelleyip tekrar deneyecek.
 
-## 13 Ara: v0.3.0 (yerelde hazır, YAYINLANMADI, kullanıcı onayı bekliyor)
+## 14 Ara: kurulum testi 9:16 hatası (düzeltildi, YAYINLANMADI)
+- Üye B Sirin, v0.3.0: "9:16 seçeneği bulunamadı". Sebep: `selfTest` 9:16'yı yalnız düğme olarak arıyordu; görsel modunda açılır menü → `lib/flow.js`. Test: `test/diag-selftest.js` (2× geçti, kredisiz)
+- [ ] Kullanıcı onayı → v0.3.1 yayınla
+
+## 13 Ara: v0.3.0 (YAYINDA, 3 platform derlemesi başarılı, 8 dosya tek sürümde)
 - Flow: görselde Nano Banana 3 seçilir (ayar menüsü "0 kredi" gösterdi); görselde en-boy artık açılır menü; medya sekmeleri `role=tab` → `lib/flow.js`
 - Yeni arayüz (Yeni-Stil paleti, Poppins): logo animasyonlu açılış, sol menü, görselli kartlar, yeni giriş ekranı, yeni uygulama ikonu → `src/`, `assets/art/`, `src/brand.js`
 - Kredisiz testler geçti: `test/diag-image.js`, `test/diag-attach.js <görsel>`; ekran görüntüleri `test/shot.js`
-- [ ] Kullanıcı programı deneyip onaylasın → commit + `v0.3.0` etiketi (yayın) → 8 dosyayı kontrol et
+- [ ] Üyelere duyur
 - [ ] Kredi onayıyla 1 gerçek görsel + 1 video testi (video indirme yeni Flow'da denenmedi)
 - [ ] İsteğe bağlı: indirme sayfası (docs/) yeni stile geçsin
 
