@@ -69,7 +69,7 @@ function bellEl() {
       e.stopPropagation();
       const open = menu.classList.toggle('hidden') === false;
       if (open) { const all = loadNotes(); all.forEach((x) => { x.read = true; }); saveNotes(all); badge.remove(); }
-    } }, '🔔');
+    } }, svg(ICONS.bell));
     const badge = h('span', { class: 'badge-n' }, String(unread));
     wrap.replaceChildren(...[btn, unread ? badge : null, menu].filter(Boolean));
     if (wrap.dataset.open === '1') menu.classList.remove('hidden');
@@ -97,7 +97,9 @@ function confirmBox({ title, text, ok = 'Sil' }) {
 let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), 3500); }
 const mount = (...nodes) => { const a = $('#app'); a.replaceChildren(...nodes.flat().filter(Boolean)); window.scrollTo(0, 0); };
-const logo = () => h('img', { class: 'logo', src: '../assets/logo.png', alt: 'AI Video Kulübü' });
+const svg = (markup, cls) => h('span', { class: cls || 'ic', html: markup });
+const brand = (size) => h('div', { class: 'brand' }, svg(brandMark(size), 'bm'),
+  h('div', { class: 'wm' }, h('b', {}, 'AI Video ', h('span', { class: 'grad' }, 'Kulübü')), h('small', {}, 'SİNEMA STÜDYOSU')));
 
 const busyBox = { logs: [], onStop: null };
 window.avk.on((e) => {
@@ -183,9 +185,24 @@ function reportBox() {
   note.focus();
 }
 
-function topbar(extra) {
-  return h('div', { class: 'top' }, logo(),
-    h('div', { class: 'right' }, S.user ? h('button', { class: 'btn ghost small', title: 'Hata raporu oluştur', onclick: reportBox }, '⚠️ Hata bildir') : null, S.user ? bellEl() : null, S.user ? h('span', {}, S.user.full_name || S.user.email) : null, extra));
+const nav = (fn) => () => { document.querySelector('.modal-bg')?.remove(); fn(); };
+function sidebar(active) {
+  const item = (id, ico, label, fn) => h('button', { class: 'nav' + (active === id ? ' on' : ''), title: label, onclick: nav(fn) }, svg(ICONS[ico]), h('span', {}, label));
+  const name = S.user.full_name || S.user.email;
+  return h('aside', { class: 'side' }, brand(42),
+    h('nav', {},
+      S.setup.ready ? item('home', 'home', 'Stüdyo', viewHome) : null,
+      S.setup.ready ? item('library', 'film', 'Videolarım', viewLibrary) : null,
+      item('setup', 'link', 'Bağlantılar', () => viewSetup(!S.setup.ready)),
+      S.setup.ready ? item('settings', 'gear', 'Ayarlar', viewSettings) : null,
+      S.user.is_admin ? item('admin', 'users', 'Yönetici', viewAdmin) : null),
+    h('div', { class: 'side-foot' },
+      h('button', { class: 'nav', title: 'Hata bildir', onclick: reportBox }, svg(ICONS.alert), h('span', {}, 'Hata bildir')),
+      h('div', { class: 'who' }, h('div', { class: 'av', title: name }, name.trim().charAt(0).toLocaleUpperCase('tr-TR')), h('div', { class: 'nm', title: name }, name))));
+}
+function topbar(extra, active) {
+  if (!S.user) return h('div', { class: 'top' }, brand(36), h('div', { class: 'right' }, extra));
+  return [sidebar(active), h('div', { class: 'top' }, h('div', { class: 'right' }, extra, bellEl()))];
 }
 
 function stepper(names, cur) {
@@ -222,8 +239,20 @@ function chips(options, value, onPick) {
 }
 
 // ---------- açılış ----------
+// Logo animasyonu: program arkada yüklenirken oynar, tıklayınca geçilir.
+function intro() {
+  const letters = (text, cls, from) => h('span', { class: cls }, [...text].map((c, i) => h('i', { style: `animation-delay:${(1.05 + (from + i) * 0.045).toFixed(3)}s` }, c === ' ' ? '\u00a0' : c)));
+  const done = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 600); };
+  const el = h('div', { class: 'intro', onclick: done },
+    h('div', { class: 'i-mark' }, h('span', { class: 'ring' }), h('span', { class: 'ring r2' }), svg(brandMark(150), 'bm')),
+    h('div', { class: 'i-word' }, letters('AI Video ', 'w', 0), letters('Kulübü', 'w g', 9)),
+    h('div', { class: 'i-sub' }, 'SİNEMA STÜDYOSU'));
+  document.body.append(el);
+  setTimeout(done, 3200);
+}
+
 async function boot() {
-  mount(h('div', { class: 'splash' }, h('img', { src: '../assets/logo.png' })));
+  intro();
   S.info = await call('app.info');
   window.avk.on(() => {});
   const u = await safe(() => call('auth.restore'));
@@ -254,9 +283,13 @@ function viewLogin(tab = 'login') {
     if (r) { S.user = r; afterLogin(); }
   };
   [email, pass, pass2].forEach((i) => i.addEventListener('keydown', (e) => e.key === 'Enter' && submit()));
-  mount(h('div', { class: 'splash' }, h('div', { class: 'wrap narrow center', style: 'width:100%' },
-    h('img', { src: '../assets/logo.png', style: 'width:300px;margin-bottom:22px' }),
-    h('div', { class: 'card', style: 'text-align:left' },
+  const shots = ['cine', 'ugc', 'product', 'history', 'anim', 'car', 'villa', 'fly', 'fire'];
+  mount(h('div', { class: 'login' },
+    h('div', { class: 'show' },
+      h('div', { class: 'wall' }, [0, 1, 2].map((col) => { const set = shots.slice(col * 3, col * 3 + 3); return h('div', { class: 'col c' + col }, set.concat(set).map((n) => h('img', { src: art(n), alt: '' }))); })),
+      h('div', { class: 'show-text' }, h('h1', {}, 'Hayalinizi ', h('span', { class: 'grad' }, 'filme'), ' dönüştürün'), h('p', {}, 'Karakterden sese, sahneden kurguya: tek programda yapay zeka video stüdyosu.'))),
+    h('div', { class: 'form' }, h('div', { class: 'form-in' }, brand(52),
+    h('div', { class: 'card' },
       h('div', { class: 'tabs' },
         h('button', { class: first ? '' : 'on', onclick: () => viewLogin('login') }, 'Giriş yap'),
         h('button', { class: first ? 'on' : '', onclick: () => viewLogin('first') }, 'İlk giriş')),
@@ -269,7 +302,7 @@ function viewLogin(tab = 'login') {
         err)),
     S.info.dev ? h('p', { class: 'hint' }, 'Geliştirici modu (Supabase bağlı değil)') : null,
     !S.info.configured && !S.info.dev ? h('div', { class: 'err-box' }, 'Program henüz sunucuya bağlanmamış (config.json eksik).') : null,
-    h('p', { class: 'hint' }, `Sürüm ${S.info.version}`))));
+    h('p', { class: 'hint center' }, `Sürüm ${S.info.version}`)))));
   email.focus();
 }
 
@@ -292,7 +325,7 @@ async function viewSetup(first) {
     h('div', { class: 'dot' }, ok ? '✓' : String(n)),
     h('div', { class: 'body' }, h('h3', {}, title), h('div', { class: 'muted small', style: 'margin-bottom:10px' }, desc), h('div', { class: 'row' }, actions)));
 
-  mount(topbar(h('button', { class: 'btn ghost small', onclick: () => (st.ready ? viewHome() : logout()) }, st.ready ? 'Geri' : 'Çıkış')),
+  mount(topbar(h('button', { class: 'btn ghost small', onclick: () => (st.ready ? viewHome() : logout()) }, st.ready ? 'Geri' : 'Çıkış'), 'setup'),
     h('div', { class: 'wrap narrow', style: 'max-width:760px' },
       h('h1', {}, first ? 'Hoş geldiniz! Önce kısa bir kurulum.' : 'Bağlantılar'),
       h('p', { class: 'sub' }, 'Program, bilgisayarınızdaki Chrome üzerinden Google Flow ve yapay zeka sohbetini kullanır. Her biri için sadece "Bağlan" demeniz yeterli. Giriş gerekirse Chrome\'da yaparsınız, gerisini program halleder.'),
@@ -317,25 +350,34 @@ async function viewSetup(first) {
 async function logout() { await call('auth.logout'); S.user = null; viewLogin(); }
 
 // ---------- ana ekran ----------
+const art = (n) => '../assets/art/' + n + '.jpg';
 const MODES = [
-  { id: 'ugc', ico: '🤳', t: 'UGC Video', d: 'Gerçekçi, Türkçe konuşan karakter. İsterseniz ürününüzü de tanıtsın.' },
-  { id: 'product', ico: '📦', t: 'Ürün Tanıtımı', d: 'Ürün fotoğraflarınızdan profesyonel tanıtım videosu.' },
-  { id: 'history', ico: '🏛️', t: 'Zaman Yolculuğu', d: 'Osmanlı, antik çağlar... Kendinizi tarihin içinde anlatın.' },
-  { id: 'cine', ico: '🎬', t: 'Sinematik Film', d: 'Hayalinizdeki karakter ve hikaye. İstediğiniz kadar uzatın.' },
-  { id: 'anim', ico: '✏️', t: 'Animasyon', d: 'Konsepti seçin; Gemini fikri, senaryoyu, sesi ve animasyonu hazırlasın.' }
+  { id: 'ugc', t: 'UGC Video', tag: 'Konuşan karakter', d: 'Gerçekçi, Türkçe konuşan karakter. İsterseniz ürününüzü de tanıtsın.' },
+  { id: 'product', t: 'Ürün Tanıtımı', tag: 'Reklam', d: 'Ürün fotoğraflarınızdan profesyonel tanıtım videosu.' },
+  { id: 'history', t: 'Zaman Yolculuğu', tag: 'Hikaye', d: 'Osmanlı, antik çağlar... Kendinizi tarihin içinde anlatın.' },
+  { id: 'cine', t: 'Sinematik Film', tag: 'Storyboard', d: 'Hayalinizdeki karakter ve hikaye. İstediğiniz kadar uzatın.' },
+  { id: 'anim', t: 'Animasyon', tag: 'Flow kredisi harcamaz', d: 'Konsepti seçin; Gemini fikri, senaryoyu, sesi ve animasyonu hazırlasın.' }
 ];
 
 function viewHome() {
-  const right = [
-    h('button', { class: 'btn ghost small', onclick: viewLibrary }, 'Videolarım'),
-    S.user && S.user.is_admin ? h('button', { class: 'btn ghost small', onclick: viewAdmin }, 'Yönetici') : null,
-    h('button', { class: 'btn ghost small', onclick: viewSettings }, 'Ayarlar')
-  ];
-  mount(topbar(right), h('div', { class: 'wrap' },
-    h('h1', {}, 'Ne üretmek istersiniz?'),
-    h('p', { class: 'sub' }, 'Bir başlık seçin, gerisini program halleder.'),
-    h('div', { class: 'grid' }, MODES.map((m) => h('button', { class: 'mode', onclick: () => startMode(m.id) },
-      h('div', { class: 'ico' }, m.ico), h('h3', {}, m.t), h('p', {}, m.d))))));
+  const card = (id, img, tag, title, text, fn) => h('button', { class: 'mode m-' + id, onclick: fn },
+    h('div', { class: 'thumb' }, h('img', { src: art(img), alt: '' }), h('span', { class: 'tag' }, tag)),
+    h('div', { class: 'info' }, svg(ICONS[id] || ICONS.film, 'ico'), h('div', {}, h('h3', {}, title), h('p', {}, text))),
+    h('span', { class: 'go' }, '→'));
+  const first = (S.user.full_name || '').trim().split(' ')[0];
+  mount(topbar(null, 'home'), h('div', { class: 'wrap' },
+    h('section', { class: 'hero' },
+      h('div', {},
+        h('span', { class: 'eyebrow' }, '✦ Nano Banana 3 artık stüdyoda'),
+        h('h1', {}, first ? `Merhaba ${first}, ` : '', 'bugün ne ', h('span', { class: 'grad' }, 'çekiyoruz?')),
+        h('p', {}, 'Bir başlık seçin; prompt, görsel, video ve kurguyu program halletsin.'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn', onclick: () => startMode('cine') }, 'Film çekmeye başla'),
+          h('button', { class: 'btn ghost', onclick: viewLibrary }, 'Videolarım'))),
+      h('div', { class: 'hero-art' }, ['fly', 'cine', 'car'].map((n, i) => h('img', { class: 'f' + i, src: art(n), alt: '' })))),
+    h('div', { class: 'section-head' }, h('h2', {}, 'Ne üretmek istersiniz?'), h('span', { class: 'muted small' }, '5 üretim stüdyosu')),
+    h('div', { class: 'grid' }, MODES.map((m) => card(m.id, m.id, m.tag, m.t, m.d, () => startMode(m.id))),
+      card('library', 'villa', 'Arşiv', 'Videolarım', 'Ürettiklerinizi izleyin, tek filmde birleştirin.', viewLibrary))));
   renderUpdateBanner();
 }
 
@@ -364,7 +406,7 @@ function passwordBox() {
 async function viewSettings() {
   const info = await call('app.info');
   const st = await call('setup.status');
-  mount(topbar(h('button', { class: 'btn ghost small', onclick: viewHome }, 'Geri')), h('div', { class: 'wrap narrow', style: 'max-width:760px' },
+  mount(topbar(null, 'settings'), h('div', { class: 'wrap narrow', style: 'max-width:760px' },
     h('h1', {}, 'Ayarlar'),
     h('div', { class: 'card stack' },
       h('div', {}, h('label', { class: 'f' }, 'Videoların kaydedileceği klasör'),
@@ -418,7 +460,7 @@ async function viewLibrary() {
         h('button', { class: 'btn danger small', onclick: () => delOne(p) }, 'Sil')));
   });
   drawBar();
-  mount(topbar(h('button', { class: 'btn ghost small', onclick: viewHome }, 'Geri')), h('div', { class: 'wrap' },
+  mount(topbar(null, 'library'), h('div', { class: 'wrap' },
     h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', {}, 'Videolarım'),
       list.length ? h('button', { class: 'btn danger small', onclick: delAll }, 'Tüm dosyaları sil') : null),
     list.length ? h('div', {}, bar, h('div', { class: 'stack' }, cards)) : h('p', { class: 'sub' }, 'Henüz video üretmediniz.')));
@@ -448,7 +490,7 @@ function aspectPicker() {
 }
 const charRef = () => (W.kind === 'avatar' ? 'flow:avatar' : W.kit);
 const wFrame = (title, names, step, body) => mount(
-  topbar(h('button', { class: 'btn ghost small', onclick: viewHome }, 'Ana sayfa')),
+  topbar(null),
   h('div', { class: 'wrap narrow', style: 'max-width:820px' },
     h('div', { class: 'row', style: 'margin-bottom:10px' },
       h('button', { class: 'btn ghost small', onclick: () => (step > 0 && W.nav[step - 1] ? W.nav[step - 1]() : viewHome()) }, '← Geri')),
@@ -1065,7 +1107,7 @@ async function viewAdmin(tab = 'members') {
   const body = h('div', { class: 'card' }, 'Yükleniyor...');
   const tabs = h('div', { class: 'tabs' },
     ['members:Üyeler', 'import:CSV yükle', 'manual:Manuel ekle'].map((t) => { const [k, n] = t.split(':'); return h('button', { class: tab === k ? 'on' : '', onclick: () => viewAdmin(k) }, n); }));
-  mount(topbar(h('button', { class: 'btn ghost small', onclick: viewHome }, 'Geri')), h('div', { class: 'wrap' }, h('h1', {}, 'Yönetici paneli'), tabs, body));
+  mount(topbar(null, 'admin'), h('div', { class: 'wrap' }, h('h1', {}, 'Yönetici paneli'), tabs, body));
   const err = h('div');
   if (tab === 'members') {
     const list = await safe(() => call('admin.list'), body);

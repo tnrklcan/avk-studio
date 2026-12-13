@@ -1,6 +1,14 @@
 # TODO - AVK Sinema (eski ad: AVK Studio)
-**Son güncelleme:** 30 Kasım 2026
-**Devam eden iş:** AVK Sinema v0.1.8 yayında (25 Kas 2026, 3 platform dosyası yüklü). Üyelerden hata raporu/geri bildirim bekleniyor; gerçek üretimle (kredi) test sırada.
+**Son güncelleme:** 13 Aralık 2026
+**Devam eden iş:** v0.2.2 yayında; "Flow ayar düğmesi bulunamadı" hatası alan Serdar Öztürk ve Hakan Kurt güncelleyip tekrar deneyecek.
+
+## 13 Ara: v0.3.0 (yerelde hazır, YAYINLANMADI, kullanıcı onayı bekliyor)
+- Flow: görselde Nano Banana 3 seçilir (ayar menüsü "0 kredi" gösterdi); görselde en-boy artık açılır menü; medya sekmeleri `role=tab` → `lib/flow.js`
+- Yeni arayüz (Yeni-Stil paleti, Poppins): logo animasyonlu açılış, sol menü, görselli kartlar, yeni giriş ekranı, yeni uygulama ikonu → `src/`, `assets/art/`, `src/brand.js`
+- Kredisiz testler geçti: `test/diag-image.js`, `test/diag-attach.js <görsel>`; ekran görüntüleri `test/shot.js`
+- [ ] Kullanıcı programı deneyip onaylasın → commit + `v0.3.0` etiketi (yayın) → 8 dosyayı kontrol et
+- [ ] Kredi onayıyla 1 gerçek görsel + 1 video testi (video indirme yeni Flow'da denenmedi)
+- [ ] İsteğe bağlı: indirme sayfası (docs/) yeni stile geçsin
 
 ## Yapıldı
 - Program (Electron): giriş, otomatik Flow/ChatGPT bağlantısı (kalibrasyonsuz), 4 mod, Videolarım (silme + toplu render), bildirimler, geri/adım gezinme, dikey/yatay seçimi → `AVK-Studio/` (main.js, lib/, src/)
@@ -125,3 +133,11 @@
 - Windows üyesi (v0.2.1, rapor 01.12 20:56): "Flow ayar düğmesi bulunamadı". Sebep: Flow ajanı yan panelde açık; ayar düğmesi yok
 - Düzeltme → `lib/flow.js` leaveAgent (paneli ve ajan anahtarını kapatır). Test: `test/diag-agent.js <klasör>` (kredisiz; `AVK_SUB=1` ajan ayarları sayfası). Mac'te 3 durum da geçti
 - [ ] Raporu gönderen üyeye güncellemesini söyle
+- v0.2.2 yayında (2 Ara). Dikkat: GitHub Actions 3 ayrı sürüm kaydı oluşturdu, dosyalar elle tek sürümde toplandı. Her yayından sonra `gh release view` ile 8 dosyayı kontrol et. Fazlalık 2 taslak 3 Ara'da silindi
+
+## 2-3 Ara: v0.2.2 sonrası üye takibi
+- Serdar Öztürk (rapor `AVK-Studio Hatalar/AVK-Hata-Raporu-2026-12-02-2248`, v0.2.1, Windows) ve Hakan Kurt (`AVK-Studio Hatalar/Ekran görüntüsü 2026-12-02 225118.png`): "Flow ayar düğmesi bulunamadı" (ajan paneli). İki hata da v0.2.2 yayınından (2 Ara 22:52) önce
+- v0.2.2 düzeltmesi üyelerin Windows bilgisayarında henüz doğrulanmadı
+- [ ] İkisi de v0.2.2'yi indirip tekrar denesin (Windows: https://github.com/tnrklcan/avk-studio/releases/latest/download/AVK-Sinema-Windows.exe)
+- [ ] Hata sürerse "Hata bildir" raporunu iste; ilk satırdaki sürümü kontrol et
+- [x] GitHub'daki 2 fazlalık v0.2.2 taslağı silindi (3 Ara)

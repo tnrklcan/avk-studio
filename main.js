@@ -32,10 +32,10 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1180, height: 780, minWidth: 900, minHeight: 640,
+    width: 1360, height: 860, minWidth: 980, minHeight: 660,
     title: 'AVK Sinema',
     icon: path.join(__dirname, 'assets', 'icon.png'),
-    backgroundColor: '#FBF7F2',
+    backgroundColor: '#06172F',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, autoplayPolicy: 'no-user-gesture-required' }
   });
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
