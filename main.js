@@ -171,6 +171,11 @@ const api = {
     if (Notification.isSupported() && win && !win.isFocused()) new Notification({ title, body, silent: false }).show();
     return true;
   },
+  // yarım kalan işler (elektrik kesintisi, kapanma): kaldığı yerden devam
+  'draft.save': ({ dir, state }) => { store.set('drafts', { ...(store.get('drafts') || {}), [dir]: { dir, state, date: new Date().toISOString() } }); return true; },
+  'draft.clear': ({ dir }) => { const d = { ...(store.get('drafts') || {}) }; delete d[dir]; store.set('drafts', d); return true; },
+  'draft.list': () => Object.values(store.get('drafts') || {}).filter((d) => fs.existsSync(d.dir)).sort((a, b) => b.date.localeCompare(a.date)),
+  'draft.doneClips': ({ dir, clips }) => pipeline.doneClips(dir, clips).length,
   'projects.delete': ({ id }) => pipeline.deleteProject(id),
   'projects.deleteAll': () => pipeline.deleteAll(),
   'chat.json': async ({ template, params, files }) => {

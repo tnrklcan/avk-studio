@@ -2,9 +2,21 @@
 **Son güncelleme:** 13 Aralık 2026
 **Devam eden iş:** v0.2.2 yayında; "Flow ayar düğmesi bulunamadı" hatası alan Serdar Öztürk ve Hakan Kurt güncelleyip tekrar deneyecek.
 
-## 14 Ara: kurulum testi 9:16 hatası (düzeltildi, YAYINLANMADI)
+## 16 Ara: UGC/Zaman Yolculuğu yüklenen görsel artık doğrudan kullanılır (kit üretimi isteğe bağlı kutu) → `src/app.js` characterStep; v0.3.2'ye girecek
+
+## 16 Ara: Kaldığı yerden devam (v0.3.2)
+- Ana sayfada "Yarım kalan işleriniz"; biten klipler yeniden üretilmez (`klip-durumu.json`), yarıda kesilen klip yeniden üretilir → `lib/pipeline.js`, `main.js` (draft.*), `src/app.js`
+- Animasyonda kayıt senaryo seçildikten sonra başlar. Testler geçti (kredisiz): `test/diag-resume.js`, `test/diag-resume-ui.js`
+- [ ] Onayla → v0.3.2 (Flow düzeltmesi + devam özelliği)
+
+## 15 Ara: Flow yeni ana sayfa (düzeltildi, v0.3.2)
+- Hata raporu 15-2306: "Yeni proje düğmesi bulunamadı". Sebep: Flow ana sayfası değişti, düğme "Projeler" sekmesi altında → `lib/flow.js` (openProject + connect). Kredisiz test: proje açıldı + görsel ayarı geçti.
+- ChatGPT "oturum açık değil" (23:04) hata değil: üye o an çıkış yapmıştı, sonra girdi.
+- [ ] Onayla → v0.3.2 sürümü çıkar (8 dosya tek sürümde kontrol)
+
+## 14 Ara: kurulum testi 9:16 hatası (v0.3.1 YAYINDA, 8 dosya tek sürümde)
 - Üye B Sirin, v0.3.0: "9:16 seçeneği bulunamadı". Sebep: `selfTest` 9:16'yı yalnız düğme olarak arıyordu; görsel modunda açılır menü → `lib/flow.js`. Test: `test/diag-selftest.js` (2× geçti, kredisiz)
-- [ ] Kullanıcı onayı → v0.3.1 yayınla
+- [ ] B Sirin güncelleyip tekrar denesin
 
 ## 13 Ara: v0.3.0 (YAYINDA, 3 platform derlemesi başarılı, 8 dosya tek sürümde)
 - Flow: görselde Nano Banana 3 seçilir (ayar menüsü "0 kredi" gösterdi); görselde en-boy artık açılır menü; medya sekmeleri `role=tab` → `lib/flow.js`
@@ -91,7 +103,7 @@
 - 29 Kas gece: kullanıcı "fikri 2 kez seçtiriyor" + AI Studio "Failed to generate content: service is unavailable" bildirdi. Sebep Google tarafı yoğunluk; program hatayı tanımıyordu. Çözüm `lib/aistudio.js` BUSY_RE + ask() 30/60/120 sn bekleyip otomatik tekrar; hata kutusu fikir listesinin üstünde. Gerçek yoğunlukta test edildi, 2 kez otomatik kurtardı
 - Test 2: "Mirketleri Kandıran Kuş" Shorts 30 sn, uçtan uca başarılı (QA 2 kusur düzeltti, toplam ~11 dk)
 
-## 30 Kas: Windows üyeleri "Sayfada beklenen öğe görünmedi" (yerelde, YAYINLANMADI)
+## 30 Kas: Windows üyeleri "Sayfada beklenen öğe görünmedi" (yerelde, v0.3.2)
 - Hata resmi: `AVK-Studio Hatalar/Ekran görüntüsü 2026-11-30 201037.png` (Hakan Kurt, Windows, kurulumda "Flow: yeni proje açılıyor"; 3 kez). Başka üye: "Flow: video ayarları yapılıyor" adımında aynı hata
 - Mac'te aynı adımlar sorunsuz (test/diag-flow.js, kredi harcamaz). Kesin neden bilinmiyor; tahmin: Flow'un yeni tanıtım/bilgi penceresi düğmelerin üstünü kapatıyor ya da yavaş bilgisayar
 - Düzeltme → `lib/flow.js`: dismissPopups (pencereleri kapatır), proje sayfasında yazı kutusunu 90 sn bekler, ayar düğmesini 45 sn bekler + 4 deneme; hata olursa açık pencere metni + pencere boyutu mesaja eklenir (pageHint)

@@ -359,12 +359,46 @@ const MODES = [
   { id: 'anim', t: 'Animasyon', tag: 'Flow kredisi harcamaz', d: 'Konsepti seçin; Gemini fikri, senaryoyu, sesi ve animasyonu hazırlasın.' }
 ];
 
+// ---------- yarım kalan işler ----------
+const WIZ_NAMES = { ugc: 'UGC Video', product: 'Ürün Tanıtımı', history: 'Zaman Yolculuğu', cine: 'Sinematik Film', anim: 'Animasyon' };
+async function checkpoint() {
+  const w = W;
+  await ensureDir(w.title || WIZ_NAMES[w.id]);
+  const { nav, ...state } = w;
+  await call('draft.save', { dir: w.dir, state });
+}
+async function finishDraft() {
+  if (!W || !W.dir) return;
+  W.review = null;
+  await call('draft.clear', { dir: W.dir });
+}
+function resumeDraft(d) {
+  call('task.start').catch(() => {});
+  W = { ...d.state, nav: [] };
+  ({ ugc: wUgc, product: wProduct, history: wHistory, cine: wCine, anim: wAnim })[W.id](true);
+}
+async function drawDrafts(box) {
+  const list = await call('draft.list');
+  box.replaceChildren(...(list.length ? [h('div', { class: 'section-head' }, h('h2', {}, 'Yarım kalan işleriniz'))] : []),
+    ...list.map((d) => h('div', { class: 'card row', style: 'justify-content:space-between;margin-bottom:10px' },
+      h('div', {}, h('h3', { style: 'margin:0' }, d.state.title || WIZ_NAMES[d.state.id]),
+        h('div', { class: 'muted small' }, `${WIZ_NAMES[d.state.id]} · ${new Date(d.date).toLocaleString('tr-TR')}`)),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn small', onclick: () => resumeDraft(d) }, 'Kaldığım yerden devam et'),
+        h('button', { class: 'btn ghost small', onclick: async () => {
+          if (!(await confirmBox({ title: 'Listeden kaldır', text: 'Bu yarım iş listeden kaldırılacak. Üretilmiş dosyalar bilgisayarınızda kalır.', ok: 'Kaldır' }))) return;
+          await call('draft.clear', { dir: d.dir }); drawDrafts(box);
+        } }, 'Kaldır')))));
+}
+
 function viewHome() {
   const card = (id, img, tag, title, text, fn) => h('button', { class: 'mode m-' + id, onclick: fn },
     h('div', { class: 'thumb' }, h('img', { src: art(img), alt: '' }), h('span', { class: 'tag' }, tag)),
     h('div', { class: 'info' }, svg(ICONS[id] || ICONS.film, 'ico'), h('div', {}, h('h3', {}, title), h('p', {}, text))),
     h('span', { class: 'go' }, '→'));
   const first = (S.user.full_name || '').trim().split(' ')[0];
+  const drafts = h('div');
+  drawDrafts(drafts).catch(() => {});
   mount(topbar(null, 'home'), h('div', { class: 'wrap' },
     h('section', { class: 'hero' },
       h('div', {},
@@ -375,6 +409,7 @@ function viewHome() {
           h('button', { class: 'btn', onclick: () => startMode('cine') }, 'Film çekmeye başla'),
           h('button', { class: 'btn ghost', onclick: viewLibrary }, 'Videolarım'))),
       h('div', { class: 'hero-art' }, ['fly', 'cine', 'car'].map((n, i) => h('img', { class: 'f' + i, src: art(n), alt: '' })))),
+    drafts,
     h('div', { class: 'section-head' }, h('h2', {}, 'Ne üretmek istersiniz?'), h('span', { class: 'muted small' }, '5 üretim stüdyosu')),
     h('div', { class: 'grid' }, MODES.map((m) => card(m.id, m.id, m.tag, m.t, m.d, () => startMode(m.id))),
       card('library', 'villa', 'Arşiv', 'Videolarım', 'Ürettiklerinizi izleyin, tek filmde birleştirin.', viewLibrary))));
@@ -525,13 +560,19 @@ function characterStep(opts) {
   const desc = h('textarea', { placeholder: 'Örn: 28 yaşında, kısa siyah saçlı, sıcak gülümseyen bir kadın. Beyaz tişört giyiyor.' });
   desc.value = W.desc || '';
   const kindBox = h('div');
-  const goBtn = h('button', { class: 'btn' }, 'Karakter kitini oluştur');
+  const goBtn = h('button', { class: 'btn' });
+  if (W.kind === 'ready') W.kind = 'photo'; // eski kayıtlar
+  // Yüklenen görsel olduğu gibi kullanılır; yeni görsel yalnız kullanıcı isterse üretilir.
+  const direct = () => W.kind === 'photo' && !W.makeKit;
   const drawKind = () => {
-    goBtn.textContent = W.kind === 'ready' ? 'İleri' : 'Karakter kitini oluştur';
+    goBtn.textContent = direct() ? 'İleri' : 'Karakter kitini oluştur';
+    const kitBox = h('input', { type: 'checkbox', checked: !!W.makeKit, onchange: () => { W.makeKit = kitBox.checked; goBtn.textContent = direct() ? 'İleri' : 'Karakter kitini oluştur'; } });
     kindBox.replaceChildren(
-      chips([{ v: 'photo', t: 'Referans fotoğrafım var' }, { v: 'text', t: 'Tarif edeceğim' }, { v: 'avatar', t: 'Flow avatarımı kullan' }, { v: 'ready', t: 'Hazır karakter kitim var' }], () => W.kind, (v) => { W.desc = desc.value; W.kind = v; drawKind(); }),
+      chips([{ v: 'photo', t: 'Görselim var' }, { v: 'text', t: 'Tarif edeceğim' }, { v: 'avatar', t: 'Flow avatarımı kullan' }], () => W.kind, (v) => { W.desc = desc.value; W.kind = v; drawKind(); }),
       h('div', { style: 'margin-top:16px' },
-        W.kind === 'photo' || W.kind === 'ready' ? h('div', {}, h('label', { class: 'f' }, W.kind === 'ready' ? 'Karakter görseliniz' : 'Referans fotoğrafınız'), fileDrop({ files: W.files.ref }), hint ? h('div', { class: 'hint' }, hint) : null) : null,
+        W.kind === 'photo' ? h('div', {}, h('label', { class: 'f' }, 'Karakter görseliniz'), fileDrop({ files: W.files.ref }),
+          h('div', { class: 'hint' }, 'Görseliniz olduğu gibi kullanılır, yeni görsel üretilmez.' + (hint ? ' ' + hint : '')),
+          h('label', { class: 'row small', style: 'margin-top:8px' }, kitBox, 'Fotoğrafımdan ayrıca karakter kiti üret (isteğe bağlı)')) : null,
         W.kind === 'avatar' ? h('div', { class: 'hint' }, 'Google Flow hesabınızdaki avatarınız kullanılır. Avatarınız yoksa program sizi uyarır.') : null,
         h('div', { style: 'margin-top:14px' }, h('label', { class: 'f' }, W.kind === 'text' ? 'Karakteri anlatın' : 'Kısa not (isteğe bağlı)'), desc)));
   };
@@ -539,31 +580,27 @@ function characterStep(opts) {
   const go = async () => {
     err.replaceChildren();
     W.desc = desc.value.trim();
-    if ((W.kind === 'photo' || W.kind === 'ready') && !W.files.ref.length) return err.append(h('div', { class: 'err-box' }, 'Lütfen bir görsel seçin.'));
+    if (W.kind === 'photo' && !W.files.ref.length) return err.append(h('div', { class: 'err-box' }, 'Lütfen bir görsel seçin.'));
     if (W.kind === 'text' && W.desc.length < 8) return err.append(h('div', { class: 'err-box' }, 'Lütfen karakteri biraz daha anlatın.'));
     let refPaths = W.files.ref.map((f) => f.path);
-    if (W.kind === 'ready') { // hazır kit: ChatGPT/Flow hiç açılmaz, doğrudan sonraki adıma geçilir
+    if (direct()) { // ChatGPT/Flow açılmadan doğrudan sonraki adım
       W.kit = refPaths[0]; W.kitDone = true;
-      W.charDesc = W.desc || 'the exact person shown in the attached character reference image (same face, hair and outfit)';
+      W.charDesc = 'the exact person shown in the attached character reference image (same face, hair and outfit)' + (W.desc ? '. User note: ' + W.desc : '');
+      await checkpoint();
       return next();
     }
-    const ready = false;
-    const r = await safe(() => job(ready ? 'Karakter görseliniz inceleniyor' : 'Karakteriniz hazırlanıyor', async () => {
+    const r = await safe(() => job('Karakteriniz hazırlanıyor', async () => {
       const dir = await ensureDir(W.title || 'Video');
       if (W.kind === 'avatar') {
         const a = await call('flow.checkAvatar', { dir });
         if (!a.found) { const e = new Error(NO_AVATAR); throw e; }
         refPaths = a.file ? [a.file] : [];
       }
-      if (W.kind === 'ready') { // hazır kit: yeni kit ÜRETİLMEZ, sadece görseldeki kişi kısaca tarif edilir
-        const d = await call('chat.json', { template: 'describeCharacter', params: { note: W.desc }, files: [refPaths[0]] });
-        W.charDesc = d.short_description; W.kit = refPaths[0]; return;
-      }
       const j = await call('chat.json', { template: 'characterKit', params: { description: W.desc, hasReference: W.kind === 'photo' || W.kind === 'avatar' }, files: refPaths });
       W.charDesc = j.short_description;
       W.kit = await call('flow.image', { prompt: j.prompt, files: W.kind === 'photo' ? refPaths : W.kind === 'avatar' ? ['flow:avatar'] : [], dir, name: 'karakter-kiti.png', aspect: '16:9' });
-    }, { stoppable: !ready, hint: ready ? 'Hazır karakter kitiniz kullanılacak, yeni kit üretilmez. Yapay zeka görseldeki kişiyi kısaca tarif ediyor.' : 'Önce prompt yazılır, sonra Flow görseli üretir. Bu 1-3 dakika sürebilir.' }), err);
-    if (r !== null) { W.kitDone = true; if (!ready) notify('ok', 'Karakter kitiniz hazır', 'Beğenip devam edebilirsiniz.'); kitPreview(); }
+    }, { stoppable: true, hint: 'Önce prompt yazılır, sonra Flow görseli üretir. Bu 1-3 dakika sürebilir.' }), err);
+    if (r !== null) { W.kitDone = true; await checkpoint(); notify('ok', 'Karakter kitiniz hazır', 'Beğenip devam edebilirsiniz.'); kitPreview(); }
   };
   goBtn.onclick = go;
   function kitPreview() {
@@ -572,7 +609,7 @@ function characterStep(opts) {
       h('p', { class: 'muted small' }, W.charDesc),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: next }, 'Beğendim, devam et'),
-        h('button', { class: 'btn ghost', onclick: () => { W.kit = null; W.kitDone = false; self(); } }, W.kind === 'ready' ? 'Başka görsel seç' : 'Yeniden üret')))));
+        h('button', { class: 'btn ghost', onclick: () => { W.kit = null; W.kitDone = false; self(); } }, direct() ? 'Başka görsel seç' : 'Yeniden üret')))));
   }
   wFrame(title, names, 0, h('div', { class: 'card stack' },
     h('h2', {}, 'Karakteriniz kim?'), kindBox, aspectPicker(),
@@ -580,14 +617,17 @@ function characterStep(opts) {
 }
 
 // Klip inceleme + üretim (ortak)
-function clipsReview(args) {
+async function clipsReview(args) {
   const { title, names, step, clips, refs, chain, startFrame, onDone, extraTop } = args;
   W.nav[step] = () => clipsReview(args);
+  W.review = { ...(args.save || {}), clips };
+  await checkpoint();
+  const ready = await call('draft.doneClips', { dir: W.dir, clips });
   const err = h('div');
   const list = h('div', {}, clips.map((c, i) => h('div', { class: 'clip' },
     h('span', { class: 'badge' }, `Klip ${i + 1} · ${c.seconds || 8} sn`), c.turkish_line ? h('span', { class: 'line' }, '“' + c.turkish_line + '”') : h('span', { class: 'muted' }, 'Görsel anlatım'),
     h('details', {}, h('summary', {}, 'İngilizce promptu gör / düzenle'),
-      h('textarea', { oninput: (e) => { c.prompt = e.target.value; } }, c.prompt)))));
+      h('textarea', { oninput: (e) => { c.prompt = e.target.value; }, onchange: () => checkpoint() }, c.prompt)))));
   const totalSec = clips.reduce((a, c) => a + (+c.seconds || 8), 0);
   const credit = clips.some((c) => (+c.seconds || 8) >= 15) ? Math.round(totalSec * 4) : 0; // 15 sn ≈ 60 kredi
   const estimate = `Toplam video süresi: ${fmtDur(totalSec)} · ${clips.length} klip` + (credit ? ` · yaklaşık ${credit} Flow kredisi` : '') + ` · tahmini bekleme: ${clips.length * 4}-${clips.length * 6} dk`;
@@ -601,15 +641,17 @@ function clipsReview(args) {
     if (r) { notify('ok', 'Videonuz hazır 🎉', W.title || ''); onDone(r); }
   };
   wFrame(title, names, step, h('div', { class: 'card stack' },
-    h('h2', {}, `${clips.length} klip hazırlandı`), extraTop, h('p', { class: 'hint', style: 'margin:0' }, estimate),
+    h('h2', {}, `${clips.length} klip hazırlandı`),
+    ready ? h('div', { class: 'hint' }, `✓ ${ready} klip daha önce üretildi, tekrar kredi harcanmaz. Kalan klipten devam edilir. Yarıda kesilen klip yeniden üretilir.`) : null,
+    extraTop, h('p', { class: 'hint', style: 'margin:0' }, estimate),
     h('p', { class: 'sub', style: 'margin:0' }, 'Her klibin altındaki ok ile promptu görebilir ve isterseniz düzeltebilirsiniz. Bilmiyorsanız dokunmayın.'),
-    list, h('button', { class: 'btn', onclick: go }, 'Videoyu üret'), err));
+    list, h('button', { class: 'btn', onclick: go }, ready ? 'Kaldığım yerden devam et' : 'Videoyu üret'), err));
 }
 
 // 1) UGC
-function wUgc() {
+function wUgc(resume) {
   const names = ['Karakter', 'Video', 'Sahneler', 'Sonuç'];
-  const step1 = () => characterStep({ title: 'UGC Video', hint: 'Net, yüzü açık bir fotoğraf en iyi sonucu verir.', names, next: step2, again: step1 });
+  const step1 = () => characterStep({ title: 'UGC Video', hint: 'Net, yüzü açık bir görsel en iyi sonucu verir.', names, next: step2, again: step1 });
   const step2 = () => {
     W.nav[1] = step2;
     const err = h('div');
@@ -624,6 +666,7 @@ function wUgc() {
         class: 'btn', onclick: async () => {
           W.script = script.value.trim(); W.note = note.value;
           if (W.script.length < 10) return err.replaceChildren(h('div', { class: 'err-box' }, 'Lütfen konuyu biraz daha yazın.'));
+          W.review = null; await checkpoint();
           const r = await safe(() => job('Sahneler hazırlanıyor', () => call('chat.json', {
             template: 'ugcScenes', params: { characterDesc: W.charDesc, script: W.script, hasProduct: W.files.product.length > 0, productNote: note.value, aspect: W.aspect },
             files: [W.kit, ...W.files.product.map((f) => f.path)]
@@ -636,19 +679,24 @@ function wUgc() {
   };
   const step3 = (clips) => clipsReview({
     title: 'UGC Video', names, step: 2, clips, refs: [charRef(), ...W.files.product.map((f) => f.path)], chain: false,
-    onDone: (r) => viewResult(r)
+    onDone: async (r) => { await finishDraft(); viewResult(r); }
   });
-  step1();
+  if (!resume) return step1();
+  W.nav[0] = step1; W.nav[1] = step2;
+  if (W.review) step3(W.review.clips); else if (W.kitDone) step2(); else step1();
 }
 
 // 2) Ürün tanıtımı
-function wProduct() {
+function wProduct(resume) {
   const names = ['Ürün', 'Sahneler', 'Sonuç'];
   const STYLES = ['Lüks ve şık', 'Minimal beyaz stüdyo', 'Sosyal medya (canlı, enerjik)', 'Sinematik', 'Doğal ve sıcak yaşam tarzı'];
-  W.style = STYLES[0]; W.count = 3;
+  W.style = W.style || STYLES[0]; W.count = W.count || 3;
   const err = h('div');
-  W.nav[0] = wProduct;
+  W.nav[0] = () => wProduct();
+  const review = (clips) => clipsReview({ title: 'Ürün Tanıtımı', names, step: 1, clips, refs: W.files.product.map((f) => f.path), chain: false, onDone: async (x) => { await finishDraft(); viewResult(x); } });
+  if (resume && W.review) return review(W.review.clips);
   const note = h('input', { type: 'text', placeholder: 'Ürün nedir? (örn: lavanta kokulu el kremi)' });
+  note.value = W.note || '';
   const custom = h('input', { type: 'text', placeholder: 'Veya kendi tarzınızı yazın (örn: Apple reklamı gibi sade)' });
   wFrame('Ürün Tanıtımı', names, 0, h('div', { class: 'card stack' },
     h('h2', {}, 'Ürün görselleriniz'), fileDrop({ multi: true, files: W.files.product, label: 'Ürün fotoğraflarını seçin (1-4 adet)' }), freeNote(), note,
@@ -658,12 +706,13 @@ function wProduct() {
     h('button', {
       class: 'btn', onclick: async () => {
         if (!W.files.product.length) return err.replaceChildren(h('div', { class: 'err-box' }, 'Lütfen en az bir ürün görseli seçin.'));
+        W.note = note.value; W.review = null; await checkpoint();
         const r = await safe(() => job('Sahneler hazırlanıyor', () => call('chat.json', {
           template: 'productShots', params: { style: custom.value.trim() || W.style, productNote: note.value, count: W.count, aspect: W.aspect }, files: W.files.product.map((f) => f.path)
         })), err);
         if (!r) return;
         W.title = r.title || 'Ürün Tanıtımı';
-        clipsReview({ title: 'Ürün Tanıtımı', names, step: 1, clips: r.clips, refs: W.files.product.map((f) => f.path), chain: false, onDone: (x) => viewResult(x) });
+        review(r.clips);
       }
     }, 'Sahneleri hazırla'), err));
 }
@@ -706,9 +755,9 @@ async function writeHistoryClips(durs) {
   return { title: o.title, clips };
 }
 
-function wHistory() {
+function wHistory(resume) {
   const names = ['Karakter', 'Hikaye', 'Sahneler', 'Sonuç'];
-  const step1 = () => characterStep({ title: 'Zaman Yolculuğu', hint: 'Fotoğrafınızı seçebilir ya da "Flow avatarımı kullan" diyebilirsiniz.', names, next: step2, again: step1 });
+  const step1 = () => characterStep({ title: 'Zaman Yolculuğu', hint: 'Fotoğrafınızı da seçebilirsiniz.', names, next: step2, again: step1 });
   const step2 = () => {
     W.nav[1] = step2;
     const err = h('div');
@@ -751,14 +800,18 @@ function wHistory() {
           const t = totalSec();
           if (!t || t < 4 || t > 1800) return err.replaceChildren(h('div', { class: 'err-box' }, 'Lütfen 4 ile 1800 saniye arasında bir süre seçin veya yazın.'));
           const durs = planClips(t);
+          W.review = null; await checkpoint();
           const r = await safe(() => job('Sahneler hazırlanıyor', () => writeHistoryClips(durs), { hint: durs.length > 5 ? 'Uzun hikaye bölümlere ayrılıp klip klip yazılıyor, birkaç dakika sürebilir...' : 'Yapay zeka sahneleri yazıyor...' }), err);
           if (!r) return;
           W.title = r.title || 'Zaman Yolculuğu';
-          clipsReview({ title: 'Zaman Yolculuğu', names, step: 2, clips: r.clips, refs: [charRef()], chain: true, onDone: (x) => viewResult(x) });
+          step3(r.clips);
         }
       }, 'Sahneleri hazırla'), err));
   };
-  step1();
+  const step3 = (clips) => clipsReview({ title: 'Zaman Yolculuğu', names, step: 2, clips, refs: [charRef()], chain: true, onDone: async (x) => { await finishDraft(); viewResult(x); } });
+  if (!resume) return step1();
+  W.nav[0] = step1; W.nav[1] = step2;
+  if (W.review) step3(W.review.clips); else if (W.kitDone) step2(); else step1();
 }
 
 // 5) Animasyon (Google AI Studio / Gemini)
@@ -783,7 +836,7 @@ const ANIM_STYLES = [
 ];
 const audioSrc = (p) => 'file://' + encodeURI(p).replace(/#/g, '%23') + '?v=' + Date.now();
 
-function wAnim() {
+function wAnim(resume) {
   const names = ['Konsept', 'Fikir', 'Senaryo', 'Seslendirme', 'Animasyon'];
   const T = 'Animasyon';
   const A = W.anim = W.anim || { concept: ANIM_CONCEPTS[0], language: 'Türkçe', format: null, seconds: null };
@@ -903,7 +956,7 @@ function wAnim() {
       h('button', {
         class: 'btn', onclick: () => {
           if (ta.value.trim().split(/\s+/).length < 15) return err.replaceChildren(h('div', { class: 'err-box' }, 'Senaryo çok kısa.'));
-          A.script = ta.value.trim(); A.title = s.title || A.idea.title; A.voice = null; step3();
+          A.script = ta.value.trim(); A.title = s.title || A.idea.title; W.title = A.title; A.voice = null; checkpoint().then(step3);
         }
       }, 'Bu senaryoyla devam et'), err));
   };
@@ -919,7 +972,7 @@ function wAnim() {
       const dir = await ensureDir(A.title || T);
       const v = await safe(() => job('Seslendirme üretiliyor', () => call('anim.tts', { text: A.script, dir, voice: A.ttsVoice || '', style: A.ttsStyle || 'Narration' }), { stoppable: true, hint: 'Gemini senaryoyu sesli okuyor (Google AI Studio). Uzun metin parça parça üretilir...' }), err);
       if (!v) return;
-      A.voice = v; notify('ok', 'Seslendirme hazır', ''); step3();
+      A.voice = v; await checkpoint(); notify('ok', 'Seslendirme hazır', ''); step3();
     };
     const own = async () => {
       const files = await call('files.pickAudio');
@@ -927,13 +980,14 @@ function wAnim() {
       const dir = await ensureDir(A.title || T);
       const v = await safe(() => job('Ses kaydı hazırlanıyor', () => call('anim.useAudio', { files: files.map((f) => f.path), dir })), err);
       if (!v) return;
-      A.voice = v; step3();
+      A.voice = v; await checkpoint(); step3();
     };
     const make = async () => {
       const dir = await ensureDir(A.title || T);
       const r = await safe(() => job('Animasyon hazırlanıyor', () => call('anim.make', { script: A.script, narration: A.voice.file, duration: A.voice.duration, format: A.format, dir, title: A.title }),
         { stoppable: true, hint: 'Gemini kaydı dinleyip animasyonu kodluyor (5-15 dk). Program kareleri çizip MP4 yapar, sonra Gemini kareleri kontrol edip kusur varsa düzeltir. Toplam 10-25 dk sürebilir; bilgisayarı kapatmayın.' }), err);
       if (!r) return;
+      await finishDraft();
       notify('ok', 'Animasyon hazır 🎉', A.title || '');
       viewResult(r);
     };
@@ -953,13 +1007,13 @@ function wAnim() {
       err));
   };
 
-  step0();
+  if (resume && A.script) step3(); else step0();
 }
 
 // 4) Sinematik
-function wCine() {
+function wCine(resume) {
   const names = ['Karakter', 'Hikaye', 'Sahneler', 'Sonuç'];
-  W.allClips = []; W.storyLog = '';
+  W.allClips = W.allClips || []; W.storyLog = W.storyLog || '';
   const step1 = () => {
     W.nav[0] = () => (W.kit ? preview() : step1());
     const err = h('div');
@@ -979,7 +1033,7 @@ function wCine() {
             W.charDesc = j.short_description;
             W.kit = await call('flow.image', { prompt: j.prompt, files: refs, dir, name: 'karakter.png', aspect: W.aspect });
           }, { stoppable: true, hint: 'Önce sahne promptu yazılır, sonra Flow görseli üretir.' }), err);
-          if (r !== null) { notify('ok', 'Karakteriniz hazır', 'Beğenip hikayeye geçebilirsiniz.'); preview(); }
+          if (r !== null) { await checkpoint(); notify('ok', 'Karakteriniz hazır', 'Beğenip hikayeye geçebilirsiniz.'); preview(); }
         }
       }, 'Karakteri oluştur'), err));
   };
@@ -1007,6 +1061,7 @@ function wCine() {
         class: 'btn', onclick: async () => {
           W.story = story.value.trim();
           if (W.story.length < 10) return err.replaceChildren(h('div', { class: 'err-box' }, 'Lütfen hikayeyi bir cümleyle yazın.'));
+          W.review = null; await checkpoint();
           const r = await safe(() => job('Storyboard hazırlanıyor', async () => {
             const dir = await ensureDir('Sinematik');
             const sb = await call('chat.json', { template: 'cinematicStoryboard', params: { characterDesc: W.charDesc, story: W.story }, files: [W.kit] });
@@ -1018,14 +1073,20 @@ function wCine() {
           if (!r) return;
           W.title = 'Sinematik Film'; W.storyLog = W.story; W.part = 1; W.lastSb = r.sbImg; W.prevPanels = r.sb.panels;
           notify('ok', 'Storyboard hazır', 'Sahneyi inceleyip videoyu üretebilirsiniz.');
-          clipsReview({
-            title: 'Sinematik Film', names, step: 2, clips: [{ seconds: 15, turkish_line: '', prompt: r.vp.prompt }],
-            refs: [W.kit, r.sbImg], chain: false, extraTop: await boardView(r.sb.panels, r.sbImg),
-            onDone: (x) => { W.allClips = x.clips; W.final = x.final; step4(x); }
-          });
+          sceneReview({ title: 'Sinematik Film', clips: [{ seconds: 15, turkish_line: '', prompt: r.vp.prompt }], refs: [W.kit, r.sbImg], panels: r.sb.panels, sbImg: r.sbImg });
         }
       }, 'Storyboard ve sahneyi hazırla'), err));
   };
+  // İlk sahne ve devam sahneleri için ortak inceleme ekranı
+  const sceneReview = async (v) => clipsReview({
+    title: v.title, names, step: 2, clips: v.clips, refs: v.refs, chain: false, save: v,
+    extraTop: await boardView(v.panels, v.sbImg, v.note),
+    onDone: async (x) => {
+      W.allClips = [...W.allClips, ...x.clips]; W.final = x.final; W.review = null;
+      await checkpoint();
+      step4({ clips: W.allClips, final: x.final });
+    }
+  });
   // Hikayeyi devam ettirme: ilk storyboard'un devamı olan yeni storyboard + 15 sn video, aynı Flow projesinde
   const step4 = (res) => {
     W.nav[3] = () => step4(res);
@@ -1055,11 +1116,10 @@ function wCine() {
       W.storyLog += ' | ' + (r.nx.summary_tr || dirInput.value);
       const prevSb = W.lastSb; W.lastSb = r.sbImg; W.prevPanels = r.nx.panels;
       notify('ok', 'Devam storyboard\'u hazır', 'Sahneyi inceleyip videoyu üretebilirsiniz.');
-      clipsReview({
-        title: 'Hikayeyi devam ettir', names, step: 2, clips: [{ seconds: 15, turkish_line: '', prompt: r.vp.prompt }],
-        refs: [W.kit, r.sbImg, r.lastFrame], chain: false,
-        extraTop: await boardView(r.nx.panels, r.sbImg, 'Bu storyboard öncekinin devamıdır. Referanslar: karakter, bu storyboard ve önceki klibin son karesi. Video 15 saniye (yaklaşık 60 kredi).'),
-        onDone: (x) => { W.allClips = [...W.allClips, ...x.clips]; step4({ clips: W.allClips, final: x.final }); }
+      sceneReview({
+        title: 'Hikayeyi devam ettir', clips: [{ seconds: 15, turkish_line: '', prompt: r.vp.prompt }],
+        refs: [W.kit, r.sbImg, r.lastFrame], panels: r.nx.panels, sbImg: r.sbImg,
+        note: 'Bu storyboard öncekinin devamıdır. Referanslar: karakter, bu storyboard ve önceki klibin son karesi. Video 15 saniye (yaklaşık 60 kredi).'
       });
     };
     mount(topbar(h('button', { class: 'btn ghost small', onclick: viewHome }, 'Ana sayfa')), h('div', { class: 'wrap narrow', style: 'max-width:820px' },
@@ -1080,7 +1140,13 @@ function wCine() {
         dirInput, h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onclick: suggest }, '✨ Bana fikir ver'), ideas),
         h('button', { class: 'btn', onclick: more }, 'Hikayeyi devam ettir'), err)));
   };
-  step1();
+  if (!resume) return step1();
+  W.nav[0] = () => (W.kit ? preview() : step1()); W.nav[1] = step2;
+  if (W.review) sceneReview(W.review);
+  else if (W.allClips.length) step4({ clips: W.allClips, final: W.final });
+  else if (W.story) step2();
+  else if (W.kit) preview();
+  else step1();
 }
 
 // ---------- yönetici ----------
