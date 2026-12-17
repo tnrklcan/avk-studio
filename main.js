@@ -65,12 +65,12 @@ async function checkUpdate() {
     } catch (_) { /* sessiz */ }
     return;
   }
-  // macOS (imzasız uygulamada otomatik kurulum çalışmaz): yeni sürümü haber ver, indirme sayfasını aç
+  // macOS (imzasız uygulamada otomatik kurulum çalışmaz): yeni sürümü haber ver, işlemciye uygun DMG'yi indirt
   try {
     const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { 'User-Agent': 'avk-studio' } });
     const j = await r.json();
     const v = (j.tag_name || '').replace(/^v/, '');
-    if (v && cmpVer(v, app.getVersion()) > 0) emit({ type: 'update', state: 'manual', version: v, url: j.html_url });
+    if (v && cmpVer(v, app.getVersion()) > 0) emit({ type: 'update', state: 'manual', version: v, url: `https://github.com/${repo}/releases/latest/download/AVK-Sinema-Mac-${process.arch === 'arm64' ? 'arm64' : 'x64'}.dmg` });
   } catch (_) { /* sessiz */ }
 }
 
@@ -156,7 +156,11 @@ const api = {
   },
   'files.dataUrl': ({ path: p }) => dataUrl(p),
   'files.reveal': ({ path: p }) => { shell.showItemInFolder(p); return true; },
-  'files.openDir': ({ path: p }) => { shell.openPath(p); return true; },
+  'files.openDir': ({ path: p }) => {
+    // web adresi klasör gibi açılamaz (openPath sessizce başarısız olur): tarayıcıda aç
+    if (/^https?:\/\//i.test(p)) shell.openExternal(p); else shell.openPath(p);
+    return true;
+  },
   'files.csv': async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'CSV', extensions: ['csv', 'txt'] }] });
     if (r.canceled) return null;

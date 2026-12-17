@@ -158,7 +158,7 @@ function renderUpdateBanner() {
   const b = h('div', { class: 'banner', id: 'upd' },
     h('div', {}, h('b', {}, `Yeni sürüm var: ${u.version}. `), u.state === 'downloading' ? 'İndiriliyor...' : u.state === 'ready' ? 'Hazır, yeniden başlatarak kurabilirsiniz.' : 'İndirme sayfasından yeni sürümü kurun.'),
     u.state === 'ready' ? h('button', { class: 'btn small', onclick: () => window.avk.installUpdate() }, 'Güncelle ve yeniden başlat')
-      : u.state === 'manual' ? h('button', { class: 'btn small', onclick: () => call('files.openDir', { path: u.url }) }, 'İndirme sayfasını aç') : null);
+      : u.state === 'manual' ? h('button', { class: 'btn small', onclick: () => call('files.openDir', { path: u.url }) }, 'Yeni sürümü indir') : null);
   const w = $('.wrap'); if (w) w.prepend(b);
 }
 

@@ -1,18 +1,22 @@
 # TODO - AVK Sinema (eski ad: AVK Studio)
 **Son güncelleme:** 13 Aralık 2026
-**Devam eden iş:** v0.2.2 yayında; "Flow ayar düğmesi bulunamadı" hatası alan Serdar Öztürk ve Hakan Kurt güncelleyip tekrar deneyecek.
+**Devam eden iş:** v0.3.2 yayında; üyelere duyuru paylaşılacak.
+
+## 17 Ara: Mac'te "İndirme sayfasını aç" düğmesi çalışmıyordu (B Sirin raporu 17-1518)
+- Sebep: web adresi `shell.openPath` ile açılıyordu → `main.js` (files.openDir) artık `openExternal`; düğme "Yeni sürümü indir" oldu, DMG'yi doğrudan indirir. Henüz YAYINLANMADI (v0.3.3)
+- [ ] v0.3.3 yayınla; B Sirin v0.3.2'yi direkt linkten indirsin
 
 ## 16 Ara: UGC/Zaman Yolculuğu yüklenen görsel artık doğrudan kullanılır (kit üretimi isteğe bağlı kutu) → `src/app.js` characterStep; v0.3.2'ye girecek
 
 ## 16 Ara: Kaldığı yerden devam (v0.3.2)
 - Ana sayfada "Yarım kalan işleriniz"; biten klipler yeniden üretilmez (`klip-durumu.json`), yarıda kesilen klip yeniden üretilir → `lib/pipeline.js`, `main.js` (draft.*), `src/app.js`
 - Animasyonda kayıt senaryo seçildikten sonra başlar. Testler geçti (kredisiz): `test/diag-resume.js`, `test/diag-resume-ui.js`
-- [ ] Onayla → v0.3.2 (Flow düzeltmesi + devam özelliği)
+- [x] v0.3.2 YAYINDA (16 Ara, 8 dosya; Mac derlemeleri GitHub yoğunluğundan tekrar başlatıldı). Duyuru görseli: `AVK Skool/Görseller/avk-sinema-guncelleme-v032.png`
 
 ## 15 Ara: Flow yeni ana sayfa (düzeltildi, v0.3.2)
 - Hata raporu 15-2306: "Yeni proje düğmesi bulunamadı". Sebep: Flow ana sayfası değişti, düğme "Projeler" sekmesi altında → `lib/flow.js` (openProject + connect). Kredisiz test: proje açıldı + görsel ayarı geçti.
 - ChatGPT "oturum açık değil" (23:04) hata değil: üye o an çıkış yapmıştı, sonra girdi.
-- [ ] Onayla → v0.3.2 sürümü çıkar (8 dosya tek sürümde kontrol)
+- [x] v0.3.2 YAYINDA (16 Ara, 8 dosya; Mac derlemeleri GitHub yoğunluğundan tekrar başlatıldı). Duyuru görseli: `AVK Skool/Görseller/avk-sinema-guncelleme-v032.png`
 
 ## 14 Ara: kurulum testi 9:16 hatası (v0.3.1 YAYINDA, 8 dosya tek sürümde)
 - Üye B Sirin, v0.3.0: "9:16 seçeneği bulunamadı". Sebep: `selfTest` 9:16'yı yalnız düğme olarak arıyordu; görsel modunda açılır menü → `lib/flow.js`. Test: `test/diag-selftest.js` (2× geçti, kredisiz)
