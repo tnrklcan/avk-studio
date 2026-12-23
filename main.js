@@ -14,6 +14,8 @@ const T = require('./lib/templates');
 const pipeline = require('./lib/pipeline');
 const aistudio = require('./lib/aistudio');
 const anim = require('./lib/anim');
+const studio = require('./lib/studio');
+const CLIPS = require('./lib/clips');
 let animCancelled = false;
 
 let win = null;
@@ -35,7 +37,8 @@ function createWindow() {
     width: 1360, height: 860, minWidth: 980, minHeight: 660,
     title: 'AVK Sinema',
     icon: path.join(__dirname, 'assets', 'icon.png'),
-    backgroundColor: '#06172F',
+    backgroundColor: '#F6F5FB',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, autoplayPolicy: 'no-user-gesture-required' }
   });
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
@@ -167,6 +170,13 @@ const api = {
     return fs.readFileSync(r.filePaths[0], 'utf8');
   },
 
+  // --- görsel stüdyosu ---
+  'image.run': ({ tool, params }) => studio.run(tool, params, { provider: providerOf(), log, progress: (p) => emit({ type: 'image', ...p }) }),
+  'image.list': () => studio.list(),
+  'image.split': ({ id }) => studio.split(id),
+  'image.delete': ({ id }) => studio.remove(id),
+  'image.info': ({ path: p }) => ({ path: p, name: path.basename(p), dataUrl: dataUrl(p) }),
+
   // --- üretim ---
   'task.start': () => { flow.newSession(); chat.resetTask(); return true; },
   'project.create': ({ name }) => pipeline.projectDir(name),
@@ -179,19 +189,43 @@ const api = {
   'draft.save': ({ dir, state }) => { store.set('drafts', { ...(store.get('drafts') || {}), [dir]: { dir, state, date: new Date().toISOString() } }); return true; },
   'draft.clear': ({ dir }) => { const d = { ...(store.get('drafts') || {}) }; delete d[dir]; store.set('drafts', d); return true; },
   'draft.list': () => Object.values(store.get('drafts') || {}).filter((d) => fs.existsSync(d.dir)).sort((a, b) => b.date.localeCompare(a.date)),
-  'draft.doneClips': ({ dir, clips }) => pipeline.doneClips(dir, clips).length,
+  'draft.doneClips': ({ dir, clips }) => pipeline.doneFiles(dir, clips),
+  'draft.adopt': async ({ dir, clips }) => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Video', extensions: ['mp4', 'mov'] }] });
+    if (r.canceled) return null;
+    return pipeline.adoptClip(dir, clips, r.filePaths[0]);
+  },
+  'draft.dropFrom': ({ dir, clips, index }) => pipeline.dropFrom(dir, clips, index),
+  'files.pickVideo': async () => {
+    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Video', extensions: ['mp4', 'mov'] }] });
+    return r.canceled ? null : { path: r.filePaths[0], name: path.basename(r.filePaths[0]) };
+  },
   'projects.delete': ({ id }) => pipeline.deleteProject(id),
   'projects.deleteAll': () => pipeline.deleteAll(),
   'chat.json': async ({ template, params, files }) => {
     if (!T[template]) throw new Error('Bilinmeyen kalıp: ' + template);
-    return chat.askJson(providerOf(), T[template](params || {}), files || [], { log });
+    const ask = () => chat.askJson(providerOf(), T[template](params || {}), files || [], { log });
+    const fix = (j) => {
+      if (['ugcScenes', 'productShots', 'historyScenes', 'historyBatch'].includes(template)) j.clips = CLIPS.lint(j.clips);
+      if (template === 'cinematicVideo') j.prompt = CLIPS.lint([{ prompt: j.prompt, seconds: 15 }])[0].prompt;
+      if (template.startsWith('cinematicStoryboard') && (!Array.isArray(j.panels) || j.panels.length !== 9 || String(j.storyboard_image_prompt || '').length < 200)) throw new Error('Yapay zeka storyboard\'u eksik yazdı. Lütfen tekrar deneyin.');
+      if (template === 'zeroPlan') j.scenes = CLIPS.lint(j.scenes, 8);
+      return j;
+    };
+    try { return fix(await ask()); }
+    catch (e) {
+      if (e.code) throw e;
+      log('Cevap eksik geldi, bir kez daha isteniyor...');
+      return fix(await ask());
+    }
   },
   'flow.image': ({ prompt, files, dir, name, aspect }) => pipeline.makeImage({ prompt, files, dir, name, aspect, log, provider: providerOf() }),
-  'flow.clips': async ({ clips, refs, chain, startFrame, seconds, aspect, dir, title }) => {
+  'flow.clips': async ({ clips, refs, chain, startFrame, seconds, aspect, model, limit, dir, title }) => {
     const res = await pipeline.runClips({
-      clips, refs, chain, startFrame, seconds, aspect, dir, title, provider: providerOf(), log,
+      clips, refs, chain, startFrame, seconds, aspect, model, limit, dir, title, provider: providerOf(), log,
       progress: (p) => emit({ type: 'clip', ...p })
     });
+    if (res.partial) return res;
     const old = (store.get('projects') || []).find((x) => x.id === dir);
     const parts = [...((old && old.parts) || []), ...res.clips];
     if (!store.updateProject(dir, { title, final: res.final, parts, date: new Date().toISOString() })) store.addProject({ id: dir, title, dir, final: res.final, parts, date: new Date().toISOString() });
@@ -242,7 +276,7 @@ const api = {
     if (!store.updateProject(dir, rec)) store.addProject({ id: dir, dir, ...rec });
     return { final: res.final };
   },
-  'job.cancel': () => { pipeline.cancel(); animCancelled = true; connectCancelled = true; return true; },
+  'job.cancel': () => { pipeline.cancel(); studio.cancel(); animCancelled = true; connectCancelled = true; return true; },
   'projects.list': () => store.get('projects').filter((p) => p.final && fs.existsSync(p.final)),
 
   // --- yönetici ---

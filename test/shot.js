@@ -14,11 +14,11 @@ app.whenReady().then(async () => {
   const js = (c) => w.webContents.executeJavaScript(c);
   await js('location.reload()'); await sleep(2100); await shot('0-intro');
   await sleep(2200); await shot('1-login');
-  await js(`S.user={email:'uye@test.com',full_name:'Deniz Yılmaz',is_admin:true}; S.setup={ready:false,provider:'chatgpt'}; viewSetup(true); 1`);
+  await js(`S.info.platform='mac'; S.user={email:'uye@test.com',full_name:'Deniz Yılmaz',is_admin:true}; S.setup={ready:false,provider:'chatgpt'}; viewSetup(true); 1`);
   await sleep(1500); await shot('2-kurulum');
   await js(`window.avk.call('settings.set',{tests:{flow:true,chatgpt:true}})`);
   await js(`window.avk.call('setup.status').then(s=>{S.setup=s; viewHome();})`); await sleep(1200); await shot('3-ana');
-  for (const [n, c] of [['4-ugc', "startMode('ugc')"], ['5-anim', "startMode('anim')"], ['6-ayarlar', 'viewSettings()'], ['7-videolar', 'viewLibrary()']]) { await js(c); await sleep(1100); await shot(n); }
+  for (const [n, c] of [['9-studyo', 'viewStudio()'], ['10-kit', "viewStudio('kit')"], ['11-duzenle', "viewStudio('edit')"], ['12-galeri', 'viewGallery()'], ['4-ugc', "startMode('ugc')"], ['5-anim', "startMode('anim')"], ['6-ayarlar', 'viewSettings()'], ['7-videolar', 'viewLibrary()']]) { await js(c); await sleep(1100); await shot(n); }
   await js(`viewHome(); job('Flow: görsel üretiliyor', () => new Promise(()=>{}), {stoppable:true}); 1`); await sleep(900); await shot('8-bekleme');
   console.log('HATALAR', JSON.stringify(errors)); app.quit();
 });

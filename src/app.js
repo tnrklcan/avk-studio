@@ -83,12 +83,12 @@ function refreshBell(keepOpen) {
 }
 document.addEventListener('click', () => document.querySelectorAll('.bell-menu').forEach((m) => m.classList.add('hidden')));
 
-function confirmBox({ title, text, ok = 'Sil' }) {
+function confirmBox({ title, text, ok = 'Sil', tone = 'danger' }) {
   return new Promise((res) => {
     const done = (v) => { o.remove(); res(v); };
     const o = h('div', { class: 'busy' }, h('div', { class: 'box', style: 'text-align:left' },
       h('h2', {}, title), h('p', { class: 'sub' }, text),
-      h('div', { class: 'row right' }, h('button', { class: 'btn ghost', onclick: () => done(false) }, 'Vazgeç'), h('button', { class: 'btn danger', onclick: () => done(true) }, ok))));
+      h('div', { class: 'row right' }, h('button', { class: 'btn ghost', onclick: () => done(false) }, 'Vazgeç'), h('button', { class: 'btn ' + tone, onclick: () => done(true) }, ok))));
     document.body.append(o);
   });
 }
@@ -187,22 +187,37 @@ function reportBox() {
 
 const nav = (fn) => () => { document.querySelector('.modal-bg')?.remove(); fn(); };
 function sidebar(active) {
-  const item = (id, ico, label, fn) => h('button', { class: 'nav' + (active === id ? ' on' : ''), title: label, onclick: nav(fn) }, svg(ICONS[ico]), h('span', {}, label));
-  const name = S.user.full_name || S.user.email;
-  return h('aside', { class: 'side' }, brand(42),
+  const on = VIDEO_PAGES.includes(active) ? 'video' : active;
+  const item = (id, ico, label, fn) => h('button', { class: 'nav' + (on === id ? ' on' : ''), title: label, onclick: nav(fn) }, svg(ICONS[ico]), h('span', {}, label));
+  const group = (t) => h('div', { class: 'nav-group' }, t);
+  const ready = S.setup.ready;
+  return h('aside', { class: 'side' },
     h('nav', {},
-      S.setup.ready ? item('home', 'home', 'Stüdyo', viewHome) : null,
-      S.setup.ready ? item('library', 'film', 'Videolarım', viewLibrary) : null,
-      item('setup', 'link', 'Bağlantılar', () => viewSetup(!S.setup.ready)),
-      S.setup.ready ? item('settings', 'gear', 'Ayarlar', viewSettings) : null,
-      S.user.is_admin ? item('admin', 'users', 'Yönetici', viewAdmin) : null),
+      ready ? [item('home', 'home', 'Ana sayfa', viewHome),
+        group('Oluştur'),
+        item('studio', 'image', 'Görsel Oluşturma', () => viewStudio()),
+        item('video', 'cine', 'Video Oluşturma', () => viewVideo()),
+        group('Arşiv'),
+        item('gallery', 'gallery', 'Görsellerim', () => viewGallery()),
+        item('library', 'film', 'Videolarım', viewLibrary)] : null),
     h('div', { class: 'side-foot' },
-      h('button', { class: 'nav', title: 'Hata bildir', onclick: reportBox }, svg(ICONS.alert), h('span', {}, 'Hata bildir')),
-      h('div', { class: 'who' }, h('div', { class: 'av', title: name }, name.trim().charAt(0).toLocaleUpperCase('tr-TR')), h('div', { class: 'nm', title: name }, name))));
+      S.user.is_admin ? item('admin', 'users', 'Yönetici', viewAdmin) : null,
+      item('setup', 'link', 'Bağlantılar', () => viewSetup(!S.setup.ready)),
+      ready ? item('settings', 'gear', 'Ayarlar', viewSettings) : null,
+      h('button', { class: 'nav', title: 'Hata bildir', onclick: reportBox }, svg(ICONS.alert), h('span', {}, 'Hata bildir'))));
 }
+const VIDEO_PAGES = ['video', 'zero', 'ugc', 'product', 'history', 'cine', 'anim'];
+const PAGE_TITLES = { video: 'Video Oluşturma', zero: 'Sıfırdan Video', home: 'Ana sayfa', studio: 'Görsel Oluşturma', ugc: 'UGC Video', product: 'Ürün Tanıtımı', history: 'Zaman Yolculuğu', cine: 'Sinematik Film', anim: 'Animasyon', gallery: 'Görsellerim', library: 'Videolarım', setup: 'Bağlantılar', settings: 'Ayarlar', admin: 'Yönetici paneli' };
+const isMac = () => S.info.platform === 'mac';
 function topbar(extra, active) {
-  if (!S.user) return h('div', { class: 'top' }, brand(36), h('div', { class: 'right' }, extra));
-  return [sidebar(active), h('div', { class: 'top' }, h('div', { class: 'right' }, extra, bellEl()))];
+  if (!S.user) return h('div', { class: 'top plain' }, brand(32), h('div', { class: 'right' }, extra));
+  const name = S.user.full_name || S.user.email;
+  return [sidebar(active), h('header', { class: 'top' + (isMac() ? ' mac' : '') }, brand(30),
+    h('div', { class: 'page-title' }, PAGE_TITLES[active] || ''),
+    h('div', { class: 'right' }, extra,
+      h('button', { class: 'pill', title: 'Bağlantılar', onclick: nav(() => viewSetup(!S.setup.ready)) }, h('i', { class: 'dot-s' + (S.setup.ready ? ' ok' : '') }), S.setup.ready ? 'Flow bağlı' : 'Flow bağlı değil'),
+      bellEl(),
+      h('button', { class: 'av', title: name, onclick: nav(viewSettings) }, name.trim().charAt(0).toLocaleUpperCase('tr-TR'))))];
 }
 
 function stepper(names, cur) {
@@ -360,7 +375,7 @@ const MODES = [
 ];
 
 // ---------- yarım kalan işler ----------
-const WIZ_NAMES = { ugc: 'UGC Video', product: 'Ürün Tanıtımı', history: 'Zaman Yolculuğu', cine: 'Sinematik Film', anim: 'Animasyon' };
+const WIZ_NAMES = { zero: 'Sıfırdan Video', ugc: 'UGC Video', product: 'Ürün Tanıtımı', history: 'Zaman Yolculuğu', cine: 'Sinematik Film', anim: 'Animasyon' };
 async function checkpoint() {
   const w = W;
   await ensureDir(w.title || WIZ_NAMES[w.id]);
@@ -375,10 +390,10 @@ async function finishDraft() {
 function resumeDraft(d) {
   call('task.start').catch(() => {});
   W = { ...d.state, nav: [] };
-  ({ ugc: wUgc, product: wProduct, history: wHistory, cine: wCine, anim: wAnim })[W.id](true);
+  ({ zero: wZero, ugc: wUgc, product: wProduct, history: wHistory, cine: wCine, anim: wAnim })[W.id](true);
 }
 async function drawDrafts(box) {
-  const list = await call('draft.list');
+  const list = (await call('draft.list')).filter((d) => !isSeries(d));
   box.replaceChildren(...(list.length ? [h('div', { class: 'section-head' }, h('h2', {}, 'Yarım kalan işleriniz'))] : []),
     ...list.map((d) => h('div', { class: 'card row', style: 'justify-content:space-between;margin-bottom:10px' },
       h('div', {}, h('h3', { style: 'margin:0' }, d.state.title || WIZ_NAMES[d.state.id]),
@@ -392,27 +407,33 @@ async function drawDrafts(box) {
 }
 
 function viewHome() {
-  const card = (id, img, tag, title, text, fn) => h('button', { class: 'mode m-' + id, onclick: fn },
-    h('div', { class: 'thumb' }, h('img', { src: art(img), alt: '' }), h('span', { class: 'tag' }, tag)),
-    h('div', { class: 'info' }, svg(ICONS[id] || ICONS.film, 'ico'), h('div', {}, h('h3', {}, title), h('p', {}, text))),
-    h('span', { class: 'go' }, '→'));
   const first = (S.user.full_name || '').trim().split(' ')[0];
-  const drafts = h('div');
+  const drafts = h('div'), recent = h('div');
   drawDrafts(drafts).catch(() => {});
+  drawRecent(recent).catch(() => {});
+  const start = (ico, tone, title, text, fn) => h('button', { class: 'start', onclick: fn }, svg(ICONS[ico], 'ico ' + tone), h('div', {}, h('b', {}, title), h('small', {}, text)));
+  const area = (ico, tone, title, text, fn) => h('button', { class: 'area', onclick: fn }, svg(ICONS[ico], 'ico ' + tone), h('div', {}, h('b', {}, title), h('small', {}, text)));
   mount(topbar(null, 'home'), h('div', { class: 'wrap' },
-    h('section', { class: 'hero' },
-      h('div', {},
-        h('span', { class: 'eyebrow' }, '✦ Nano Banana 3 artık stüdyoda'),
-        h('h1', {}, first ? `Merhaba ${first}, ` : '', 'bugün ne ', h('span', { class: 'grad' }, 'çekiyoruz?')),
-        h('p', {}, 'Bir başlık seçin; prompt, görsel, video ve kurguyu program halletsin.'),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn', onclick: () => startMode('cine') }, 'Film çekmeye başla'),
-          h('button', { class: 'btn ghost', onclick: viewLibrary }, 'Videolarım'))),
-      h('div', { class: 'hero-art' }, ['fly', 'cine', 'car'].map((n, i) => h('img', { class: 'f' + i, src: art(n), alt: '' })))),
+    h('div', { class: 'home-top' },
+      h('div', {}, h('h4', {}, first ? `Merhaba ${first}` : 'Merhaba'),
+        h('section', { class: 'hero' },
+          h('span', { class: 'eyebrow' }, '✦ Yeni: Görsel Oluşturma'),
+          h('h1', {}, 'Bugün ne ', h('span', { class: 'grad' }, 'yaratıyoruz?')),
+          h('p', {}, 'Karakter kiti, ürün fotoğrafı, düzenleme, 4K büyütme ve video: hepsi tek programda.'),
+          h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => viewStudio() }, 'Görsel oluştur'), h('button', { class: 'btn ghost', onclick: () => viewVideo() }, 'Video oluştur')),
+          h('div', { class: 'hero-art' }, ['img-character', 'img-product', 'img-scene'].map((n, i) => h('img', { class: 'f' + i, src: art(n), alt: '' }))))),
+      h('div', {}, h('h4', {}, 'Oluşturmaya başla'),
+        h('div', { class: 'start-list' },
+          start('kit', 'violet', 'Karakter kiti', 'Aynı yüzü her sahnede koruyun.', () => viewStudio('kit')),
+          start('product', 'teal', 'Ürün görseli', 'Tek fotoğraftan reklam karesi.', () => viewStudio('product')),
+          start('edit', 'pink', 'Görseli düzenle', 'Yazarak değiştirin.', () => viewStudio('edit')),
+          start('upscale', 'amber', '4K büyüt', 'Netleştirin ve büyütün.', () => viewStudio('upscale'))))),
     drafts,
-    h('div', { class: 'section-head' }, h('h2', {}, 'Ne üretmek istersiniz?'), h('span', { class: 'muted small' }, '5 üretim stüdyosu')),
-    h('div', { class: 'grid' }, MODES.map((m) => card(m.id, m.id, m.tag, m.t, m.d, () => startMode(m.id))),
-      card('library', 'villa', 'Arşiv', 'Videolarım', 'Ürettiklerinizi izleyin, tek filmde birleştirin.', viewLibrary))));
+    h('h4', {}, 'Video stüdyoları'),
+    h('div', { class: 'areas' }, area('spark', 'pink', 'Sıfırdan Video', 'Rehberli: plan, kareler, video. Yeni başlayanlar için.', () => startMode('zero')),
+      MODES.map((m, i) => area(m.id, ['violet', 'teal', 'amber', 'pink', 'blue'][i], m.t, m.d, () => startMode(m.id))),
+      area('film', 'violet', 'Videolarım', 'İzleyin, tek filmde birleştirin.', viewLibrary)),
+    recent));
   renderUpdateBanner();
 }
 
@@ -515,7 +536,7 @@ let W = null;
 function startMode(id) {
   call('task.start').catch(() => {}); // yeni görev: yeni Flow projesi ve yeni sohbet, görev boyunca aynıları kullanılır
   W = { id, step: 0, files: { ref: [], product: [] }, desc: '', kind: 'photo', nav: [], dir: null, aspect: '9:16' };
-  ({ ugc: wUgc, product: wProduct, history: wHistory, cine: wCine, anim: wAnim })[id]();
+  ({ zero: wZero, ugc: wUgc, product: wProduct, history: wHistory, cine: wCine, anim: wAnim })[id]();
 }
 // Video yönü seçici (dikey 9:16 / yatay 16:9)
 function aspectPicker() {
@@ -525,10 +546,10 @@ function aspectPicker() {
 }
 const charRef = () => (W.kind === 'avatar' ? 'flow:avatar' : W.kit);
 const wFrame = (title, names, step, body) => mount(
-  topbar(null),
+  topbar(null, W && W.id),
   h('div', { class: 'wrap narrow', style: 'max-width:820px' },
     h('div', { class: 'row', style: 'margin-bottom:10px' },
-      h('button', { class: 'btn ghost small', onclick: () => (step > 0 && W.nav[step - 1] ? W.nav[step - 1]() : viewHome()) }, '← Geri')),
+      h('button', { class: 'btn ghost small', onclick: () => { for (let i = step - 1; i >= 0; i--) if (W.nav[i]) return W.nav[i](); return viewVideo(); } }, '← Geri')),
     h('h1', {}, title), stepper(names, step), body));
 const ensureDir = async (name) => { if (!W.dir) W.dir = await call('project.create', { name }); return W.dir; };
 // Süre yazısı: 90 -> "1 dk 30 sn"
@@ -552,9 +573,9 @@ const NO_AVATAR = 'Programda avatarınız bulunamadı. Google Flow\'da "Avatarla
 
 // Karakter adımı (UGC ve Zaman Yolculuğu için ortak)
 function characterStep(opts) {
-  const { title, hint, names, next, again } = opts;
+  const { title, hint, names, next, step = 0, noAspect, noAvatar } = opts;
   const self = () => characterStep(opts);
-  W.nav[0] = self;
+  W.nav[step] = self;
   const err = h('div');
   if (W.kit && W.kitDone) return kitPreview();
   const desc = h('textarea', { placeholder: 'Örn: 28 yaşında, kısa siyah saçlı, sıcak gülümseyen bir kadın. Beyaz tişört giyiyor.' });
@@ -568,7 +589,7 @@ function characterStep(opts) {
     goBtn.textContent = direct() ? 'İleri' : 'Karakter kitini oluştur';
     const kitBox = h('input', { type: 'checkbox', checked: !!W.makeKit, onchange: () => { W.makeKit = kitBox.checked; goBtn.textContent = direct() ? 'İleri' : 'Karakter kitini oluştur'; } });
     kindBox.replaceChildren(
-      chips([{ v: 'photo', t: 'Görselim var' }, { v: 'text', t: 'Tarif edeceğim' }, { v: 'avatar', t: 'Flow avatarımı kullan' }], () => W.kind, (v) => { W.desc = desc.value; W.kind = v; drawKind(); }),
+      chips([{ v: 'photo', t: 'Görselim var' }, { v: 'text', t: 'Tarif edeceğim' }, ...(noAvatar ? [] : [{ v: 'avatar', t: 'Flow avatarımı kullan' }])], () => W.kind, (v) => { W.desc = desc.value; W.kind = v; drawKind(); }),
       h('div', { style: 'margin-top:16px' },
         W.kind === 'photo' ? h('div', {}, h('label', { class: 'f' }, 'Karakter görseliniz'), fileDrop({ files: W.files.ref }),
           h('div', { class: 'hint' }, 'Görseliniz olduğu gibi kullanılır, yeni görsel üretilmez.' + (hint ? ' ' + hint : '')),
@@ -604,48 +625,98 @@ function characterStep(opts) {
   };
   goBtn.onclick = go;
   function kitPreview() {
-    call('files.dataUrl', { path: W.kit }).then((du) => wFrame(title, names, 0, h('div', { class: 'card stack' },
+    call('files.dataUrl', { path: W.kit }).then((du) => wFrame(title, names, step, h('div', { class: 'card stack' },
       h('h2', {}, 'Karakter kitiniz'), h('img', { class: 'preview', src: du }),
       h('p', { class: 'muted small' }, W.charDesc),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: next }, 'Beğendim, devam et'),
         h('button', { class: 'btn ghost', onclick: () => { W.kit = null; W.kitDone = false; self(); } }, direct() ? 'Başka görsel seç' : 'Yeniden üret')))));
   }
-  wFrame(title, names, 0, h('div', { class: 'card stack' },
-    h('h2', {}, 'Karakteriniz kim?'), kindBox, aspectPicker(),
+  wFrame(title, names, step, h('div', { class: 'card stack' },
+    h('h2', {}, 'Karakteriniz kim?'), kindBox, noAspect ? null : aspectPicker(),
     goBtn, err));
 }
 
-// Klip inceleme + üretim (ortak)
+// Klip inceleme + üretim (ortak). Kredi yalnız burada, onaydan sonra harcanır.
 async function clipsReview(args) {
   const { title, names, step, clips, refs, chain, startFrame, onDone, extraTop } = args;
   W.nav[step] = () => clipsReview(args);
   W.review = { ...(args.save || {}), clips };
   await checkpoint();
-  const ready = await call('draft.doneClips', { dir: W.dir, clips });
-  const err = h('div');
-  const list = h('div', {}, clips.map((c, i) => h('div', { class: 'clip' },
-    h('span', { class: 'badge' }, `Klip ${i + 1} · ${c.seconds || 8} sn`), c.turkish_line ? h('span', { class: 'line' }, '“' + c.turkish_line + '”') : h('span', { class: 'muted' }, 'Görsel anlatım'),
-    h('details', {}, h('summary', {}, 'İngilizce promptu gör / düzenle'),
-      h('textarea', { oninput: (e) => { c.prompt = e.target.value; }, onchange: () => checkpoint() }, c.prompt)))));
-  const totalSec = clips.reduce((a, c) => a + (+c.seconds || 8), 0);
-  const credit = clips.some((c) => (+c.seconds || 8) >= 15) ? Math.round(totalSec * 4) : 0; // 15 sn ≈ 60 kredi
-  const estimate = `Toplam video süresi: ${fmtDur(totalSec)} · ${clips.length} klip` + (credit ? ` · yaklaşık ${credit} Flow kredisi` : '') + ` · tahmini bekleme: ${clips.length * 4}-${clips.length * 6} dk`;
-  const go = async () => {
+  const files = await call('draft.doneClips', { dir: W.dir, clips });
+  const ready = files.length;
+  const frames = await Promise.all(clips.map((c) => (c.frame ? call('files.dataUrl', { path: c.frame }) : null)));
+  const liteOk = clips.every((c) => CLIPS.clipSec(c) <= 8);
+  if (!liteOk) W.model = 'omni';
+  W.model = W.model || 'omni';
+  const err = h('div'), estimateBox = h('p', { class: 'hint', style: 'margin:0' }), buttons = h('div', { class: 'row' });
+  const todo = () => clips.slice(ready);
+  const credit = (list) => CLIPS.totalCredit(list, W.model);
+
+  const list = h('div', {}, clips.map((c, i) => {
+    const done = i < ready;
+    const warn = h('div', { class: 'warn' });
+    const checkLine = () => { warn.textContent = !done && CLIPS.tooLong(c) ? `Cümle uzun: en fazla ${CLIPS.maxWords(CLIPS.clipSec(c))} kelime yazın, yoksa konuşma yarım kalır.` : ''; };
+    const prompt = h('textarea', { disabled: done, oninput: (e) => { c.prompt = e.target.value; }, onchange: () => checkpoint() }, c.prompt);
+    const line = h('input', { type: 'text', disabled: done, onchange: () => { CLIPS.setLine(c, line.value); prompt.value = c.prompt; checkLine(); checkpoint(); } });
+    line.value = c.turkish_line || '';
+    checkLine();
+    return h('div', { class: 'clip' },
+      h('span', { class: 'badge' }, `Klip ${i + 1} · ${CLIPS.clipSec(c)} sn`), done ? h('span', { class: 'badge ok' }, '✓ Üretildi') : null,
+      frames[i] ? h('img', { class: 'clip-frame', src: frames[i] }) : null,
+      c.turkish_line ? h('div', { style: 'margin-top:8px' }, h('label', { class: 'f' }, 'Söylenecek cümle'), line) : h('span', { class: 'muted' }, 'Konuşma yok'),
+      warn,
+      done ? h('div', {}, h('video', { class: 'player small-player', controls: true, src: fileUrl(files[i]) }),
+        h('button', { class: 'btn ghost small', onclick: async () => {
+          const again = clips.slice(i, ready);
+          if (!(await confirmBox({ title: 'Yeniden üret', text: `Klip ${i + 1}${again.length > 1 ? ' ve sonrasındaki klipler' : ''} yeniden üretilecek (yaklaşık ${credit(again)} kredi). Eski dosyalar silinmez.`, ok: 'Yeniden üretime al' }))) return;
+          await call('draft.dropFrom', { dir: W.dir, clips, index: i }); clipsReview(args);
+        } }, 'Beğenmedim, yeniden üret')) : null,
+      h('details', {}, h('summary', {}, 'İngilizce promptu gör / düzenle'), prompt));
+  }));
+
+  const go = async (limit) => {
     err.replaceChildren();
-    if (clips.length > 8 && !(await confirmBox({ title: 'Uzun üretim', text: `${estimate}. Bu üretim uzun sürer; bilgisayarınız uyumasın ve Chrome penceresini kapatmayın. Başlayalım mı?`, ok: 'Başla' }))) return;
+    const long = todo().findIndex(CLIPS.tooLong);
+    if (long >= 0) return err.append(h('div', { class: 'err-box' }, `Klip ${ready + long + 1} cümlesi çok uzun. Kısaltın; yoksa video yarım cümleyle çıkar ve krediniz boşa gider.`));
+    const now = limit ? todo().slice(0, limit - ready) : todo();
+    if (now.length && !(await confirmBox({ title: 'Kredi harcanacak', text: `${now.length} klip üretilecek, yaklaşık ${credit(now)} Flow kredisi harcanacak. Cümleleri ve görselleri kontrol ettiniz mi?`, ok: 'Evet, üret', tone: 'primary' }))) return;
     const r = await safe(() => job('Videonuz üretiliyor', async () => {
       const dir = await ensureDir(W.title || 'Video');
-      return call('flow.clips', { clips, refs, chain, startFrame, aspect: W.aspect, dir, title: W.title || 'video' });
+      return call('flow.clips', { clips, refs, chain, startFrame, aspect: W.aspect, model: W.model, limit, dir, title: W.title || 'video' });
     }, { stoppable: true, hint: 'Her klip birkaç dakika sürer. Chrome penceresini kapatmayın.' }), err);
-    if (r) { notify('ok', 'Videonuz hazır 🎉', W.title || ''); onDone(r); }
+    if (!r) { // biten klipler görünsün, hata kutusu kaybolmasın
+      const box = err.firstChild;
+      if ((await call('draft.doneClips', { dir: W.dir, clips })).length > ready) { await clipsReview(args); if (box) $('.wrap .card').append(box); }
+      return;
+    }
+    if (r.partial) { notify('ok', 'Deneme klibi hazır', 'İzleyip beğenirseniz kalanları üretin.'); return clipsReview(args); }
+    notify('ok', 'Videonuz hazır 🎉', W.title || ''); onDone(r);
   };
+
+  const draw = () => {
+    const left = todo();
+    estimateBox.textContent = left.length
+      ? `${left.length} klip üretilecek · toplam ${fmtDur(left.reduce((a, c) => a + CLIPS.clipSec(c), 0))} · yaklaşık ${credit(left)} Flow kredisi · bekleme ${left.length * 3}-${left.length * 6} dk`
+      : 'Bütün klipler hazır. Birleştirmek kredi harcamaz.';
+    buttons.replaceChildren(...[
+      h('button', { class: 'btn', onclick: () => go() }, !left.length ? 'Videoyu birleştir' : ready ? 'Kalanları üret' : 'Videoyu üret'),
+      left.length > 1 ? h('button', { class: 'btn ghost', onclick: () => go(ready + 1) }, `Önce 1 klip dene (${credit(left.slice(0, 1))} kredi)`) : null,
+      left.length ? h('button', { class: 'btn ghost small', title: 'Video Flow\'da oluştu ama programa inmediyse', onclick: async () => {
+        const n = await safe(() => call('draft.adopt', { dir: W.dir, clips }), err);
+        if (n != null) { toast('Video eklendi, kredi harcanmadı.'); clipsReview(args); }
+      } }, `Flow'dan indirdiğim videoyu klip ${ready + 1} yap`) : null
+    ].filter(Boolean));
+  };
+  draw();
   wFrame(title, names, step, h('div', { class: 'card stack' },
     h('h2', {}, `${clips.length} klip hazırlandı`),
-    ready ? h('div', { class: 'hint' }, `✓ ${ready} klip daha önce üretildi, tekrar kredi harcanmaz. Kalan klipten devam edilir. Yarıda kesilen klip yeniden üretilir.`) : null,
-    extraTop, h('p', { class: 'hint', style: 'margin:0' }, estimate),
-    h('p', { class: 'sub', style: 'margin:0' }, 'Her klibin altındaki ok ile promptu görebilir ve isterseniz düzeltebilirsiniz. Bilmiyorsanız dokunmayın.'),
-    list, h('button', { class: 'btn', onclick: go }, ready ? 'Kaldığım yerden devam et' : 'Videoyu üret'), err));
+    ready ? h('div', { class: 'hint' }, `✓ ${ready} klip üretildi, tekrar kredi harcanmaz.`) : null,
+    extraTop,
+    liteOk ? h('div', {}, h('label', { class: 'f' }, 'Video modeli'), chips([{ v: 'omni', t: 'Kalite (Omni, 8 sn ≈ 24 kredi)' }, { v: 'lite', t: 'Ekonomik (Veo Lite, 10 kredi)' }], () => W.model, (v) => { W.model = v; draw(); checkpoint(); })) : null,
+    estimateBox,
+    h('p', { class: 'sub', style: 'margin:0' }, 'Üretmeden önce söylenecek cümleleri okuyun. İngilizce prompta bilmiyorsanız dokunmayın.'),
+    list, buttons, err));
 }
 
 // 1) UGC
@@ -660,7 +731,7 @@ function wUgc(resume) {
     const note = h('input', { type: 'text', placeholder: 'Ürün hakkında kısa not (isteğe bağlı)' });
     note.value = W.note || '';
     wFrame('UGC Video', names, 1, h('div', { class: 'card stack' },
-      h('h2', {}, 'Video konusu veya senaryosu'), script,
+      h('h2', {}, 'Video konusu veya senaryosu'), script, cameraPicker(W),
       h('div', {}, h('label', { class: 'f' }, 'Ürün tanıtacaksa ürün görseli (isteğe bağlı)'), fileDrop({ files: W.files.product }), freeNote(), h('div', { style: 'margin-top:10px' }, note)),
       h('button', {
         class: 'btn', onclick: async () => {
@@ -668,7 +739,7 @@ function wUgc(resume) {
           if (W.script.length < 10) return err.replaceChildren(h('div', { class: 'err-box' }, 'Lütfen konuyu biraz daha yazın.'));
           W.review = null; await checkpoint();
           const r = await safe(() => job('Sahneler hazırlanıyor', () => call('chat.json', {
-            template: 'ugcScenes', params: { characterDesc: W.charDesc, script: W.script, hasProduct: W.files.product.length > 0, productNote: note.value, aspect: W.aspect },
+            template: 'ugcScenes', params: { characterDesc: W.charDesc, script: W.script, hasProduct: W.files.product.length > 0, productNote: note.value, aspect: W.aspect, camera: W.camera },
             files: [W.kit, ...W.files.product.map((f) => f.path)]
           }), { hint: 'Yapay zeka senaryonuzu klip klip planlıyor...' }), err);
           if (!r) return;
@@ -702,13 +773,13 @@ function wProduct(resume) {
     h('h2', {}, 'Ürün görselleriniz'), fileDrop({ multi: true, files: W.files.product, label: 'Ürün fotoğraflarını seçin (1-4 adet)' }), freeNote(), note,
     h('div', {}, h('label', { class: 'f' }, 'Nasıl bir tarz istersiniz?'), chips(STYLES.map((s) => ({ v: s, t: s })), () => W.style, (v) => { W.style = v; custom.value = ''; }), h('div', { style: 'margin-top:10px' }, custom)),
     h('div', {}, h('label', { class: 'f' }, 'Kaç sahne?'), chips([2, 3, 4].map((n) => ({ v: n, t: n + ' sahne' })), () => W.count, (v) => { W.count = v; })),
-    aspectPicker(),
+    aspectPicker(), cameraPicker(W),
     h('button', {
       class: 'btn', onclick: async () => {
         if (!W.files.product.length) return err.replaceChildren(h('div', { class: 'err-box' }, 'Lütfen en az bir ürün görseli seçin.'));
         W.note = note.value; W.review = null; await checkpoint();
         const r = await safe(() => job('Sahneler hazırlanıyor', () => call('chat.json', {
-          template: 'productShots', params: { style: custom.value.trim() || W.style, productNote: note.value, count: W.count, aspect: W.aspect }, files: W.files.product.map((f) => f.path)
+          template: 'productShots', params: { style: custom.value.trim() || W.style, productNote: note.value, count: W.count, aspect: W.aspect, camera: W.camera }, files: W.files.product.map((f) => f.path)
         })), err);
         if (!r) return;
         W.title = r.title || 'Ürün Tanıtımı';
@@ -784,7 +855,7 @@ function wHistory(resume) {
       if (!t || t < 4) { planBox.textContent = 'Toplam süreyi saniye olarak yazın (en az 4 sn).'; return; }
       if (t > 1800) { planBox.textContent = 'En fazla 30 dakika (1800 sn) üretilebilir.'; return; }
       const p = planClips(t);
-      planBox.textContent = `${fmtDur(t)} (${t} sn) için: ${planText(p)}. Flow'da tek video en fazla 15 sn üretildiği için video parçalara bölünür, üretilen klipler toplamı tam ${t} sn eder. Yaklaşık ${t * 4} Flow kredisi harcanır.`;
+      planBox.textContent = `${fmtDur(t)} (${t} sn) için: ${planText(p)}. Flow'da tek video en fazla 15 sn üretildiği için video parçalara bölünür, üretilen klipler toplamı tam ${t} sn eder. Yaklaşık ${CLIPS.totalCredit(p.map((seconds) => ({ seconds })))} Flow kredisi harcanır.`;
     }
     custom.addEventListener('input', () => { W.customSec = custom.value; drawPlan(); });
     drawPlan();
@@ -819,7 +890,10 @@ const ANIM_CONCEPTS = [
   'Tarihin inanılmaz gerçek olayları', 'Bilim, mühendislik ve icatların sırları', 'Hayvanlar ve şaşırtıcı doğa olayları',
   'Psikoloji ve insan davranışları', 'Para, iş dünyası ve sıra dışı başarı hikayeleri', 'Gizemler, efsaneler ve tuhaf olaylar',
   'Komedi, kurgu ve ters köşeli hikayeler', 'Alternatif tarih ve "Ya şöyle olsaydı?" senaryoları',
-  'Karışık: farklı kategorilerden en güçlü fikirler', 'Kişisel gelişim ve hayat dersleri', 'Ekonomi, para ve finansal okuryazarlık'
+  'Karışık: farklı kategorilerden en güçlü fikirler', 'Kişisel gelişim ve hayat dersleri', 'Ekonomi, para ve finansal okuryazarlık',
+  'Uzay ve evrenin sırları', 'İnsan vücudunun içinde neler oluyor?', 'Mitoloji ve destanlar', 'Türk tarihinden kahramanlık hikayeleri',
+  'Çocuklar için eğitici hikayeler', 'Sağlık, uyku ve alışkanlıklar', 'Spor tarihinin unutulmaz anları', 'Günlük eşyaların gizli hikayesi',
+  'İşletmeler için ürün / hizmet açıklayıcı video', 'Teknoloji ve yapay zeka sade anlatım', '1 dakikada bir meslek / bir ülke'
 ];
 const ANIM_LANGS = ['Türkçe', 'İngilizce', 'Almanca', 'İspanyolca', 'Fransızca', 'Hintçe'];
 const ANIM_DUR = {
@@ -1016,10 +1090,11 @@ function wCine(resume) {
   W.allClips = W.allClips || []; W.storyLog = W.storyLog || '';
   const step1 = () => {
     W.nav[0] = () => (W.kit ? preview() : step1());
-    const err = h('div');
+    const err = h('div'), seriesBox = h('div');
+    drawSeries(seriesBox).catch(() => {});
     const idea = h('textarea', { placeholder: 'Hayalinizdeki karakteri yazın. Örn: Ayda savaşan fütüristik bir Türk askeri. Kararlı bakışlı, 35 yaşında.' });
     idea.value = W.idea || '';
-    wFrame('Sinematik Film', names, 0, h('div', { class: 'card stack' },
+    wFrame('Sinematik Film', names, 0, h('div', {}, h('div', { class: 'card stack' },
       h('h2', {}, 'Karakterinizi hayal edin'), idea, aspectPicker(),
       h('div', {}, h('label', { class: 'f' }, 'Referans görsel (isteğe bağlı)'), fileDrop({ files: W.files.ref })),
       h('button', {
@@ -1035,7 +1110,24 @@ function wCine(resume) {
           }, { stoppable: true, hint: 'Önce sahne promptu yazılır, sonra Flow görseli üretir.' }), err);
           if (r !== null) { await checkpoint(); notify('ok', 'Karakteriniz hazır', 'Beğenip hikayeye geçebilirsiniz.'); preview(); }
         }
-      }, 'Karakteri oluştur'), err));
+      }, 'Karakteri oluştur'), err), seriesBox, importBox()));
+  };
+  // Elindeki videoya devam bölümü: video + karakter görseli + kısa özet
+  const importBox = () => {
+    const err = h('div'), video = { path: null }, img = [];
+    const summary = h('input', { type: 'text', placeholder: 'Videoda şu ana kadar ne oldu? (bir cümle)' });
+    const vbtn = h('button', { class: 'btn ghost small', onclick: async () => { const v = await call('files.pickVideo'); if (v) { video.path = v.path; vbtn.textContent = '✓ ' + v.name; } } }, 'Videoyu seç');
+    return h('details', { class: 'card', style: 'margin-top:16px' }, h('summary', {}, 'Elimde bir video var, devamını çekmek istiyorum'),
+      h('div', { class: 'stack', style: 'margin-top:12px' }, vbtn, h('label', { class: 'f' }, 'Videodaki karakterin görseli'), fileDrop({ files: img }), summary, aspectPicker(),
+        h('button', { class: 'btn', onclick: async () => {
+          if (!video.path || !img.length || summary.value.trim().length < 8) return err.replaceChildren(h('div', { class: 'err-box' }, 'Videoyu ve karakter görselini seçin, kısa özeti yazın.'));
+          const r = await safe(() => job('Karakter inceleniyor', () => call('chat.json', { template: 'describeCharacter', params: {}, files: [img[0].path] })), err);
+          if (!r) return;
+          await ensureDir('Sinematik');
+          Object.assign(W, { kit: img[0].path, charDesc: r.short_description, story: summary.value.trim(), storyLog: summary.value.trim(), allClips: [video.path], final: video.path, lastSb: null, prevPanels: null, part: 1, title: 'Sinematik Film' });
+          await checkpoint();
+          step4({ clips: W.allClips, final: W.final });
+        } }, 'Devam bölümüne geç'), err));
   };
   const preview = async () => {
     const du = await call('files.dataUrl', { path: W.kit });
@@ -1055,8 +1147,10 @@ function wCine(resume) {
     const err = h('div');
     const story = h('textarea', { placeholder: 'Hikayeyi bir cümleyle anlatın. Örn: Karakter terk edilmiş bir ay üssünde gizemli bir ışığı fark eder.' });
     story.value = W.story || '';
+    const genre = h('div', {}, h('label', { class: 'f' }, 'Tür ve duygu'), chips(['Destansı', 'Gerilim', 'Duygusal', 'Aksiyon', 'Gizem', 'Huzurlu'].map((g) => ({ v: g, t: g })), () => W.genre, (v) => { W.genre = W.genre === v ? '' : v; }));
     wFrame('Sinematik Film', names, 1, h('div', { class: 'card stack' },
-      h('h2', {}, 'Hikayeniz'), story,
+      h('h2', {}, 'Hikayeniz'), story, genre, cameraPicker(W),
+      h('div', { class: 'hint' }, 'En temiz sonuç: tek mekan, tek karakter, bir olay. Dövüş, kalabalık ve kan içeren sahneler Flow tarafından reddedilebilir.'),
       h('button', {
         class: 'btn', onclick: async () => {
           W.story = story.value.trim();
@@ -1064,10 +1158,10 @@ function wCine(resume) {
           W.review = null; await checkpoint();
           const r = await safe(() => job('Storyboard hazırlanıyor', async () => {
             const dir = await ensureDir('Sinematik');
-            const sb = await call('chat.json', { template: 'cinematicStoryboard', params: { characterDesc: W.charDesc, story: W.story }, files: [W.kit] });
+            const sb = await call('chat.json', { template: 'cinematicStoryboard', params: { characterDesc: W.charDesc, story: W.story, aspect: W.aspect, genre: W.genre }, files: [W.kit] });
             // Karakter görseli Flow'da zaten var: kütüphaneden referans olarak eklenir
-            const sbImg = await call('flow.image', { prompt: sb.storyboard_image_prompt, files: [W.kit], dir, name: 'storyboard-1.png', aspect: '16:9' });
-            const vp = await call('chat.json', { template: 'cinematicVideo', params: { characterDesc: W.charDesc, panels: sb.panels, isContinuation: false, aspect: W.aspect }, files: [W.kit, sbImg] });
+            const sbImg = await call('flow.image', { prompt: sb.storyboard_image_prompt, files: [W.kit], dir, name: 'storyboard-1.png', aspect: W.aspect });
+            const vp = await call('chat.json', { template: 'cinematicVideo', params: { characterDesc: W.charDesc, panels: sb.panels, isContinuation: false, aspect: W.aspect, camera: W.camera }, files: [W.kit, sbImg] });
             return { sb, sbImg, vp };
           }, { stoppable: true, hint: 'Storyboard planlanıyor, görseli Flow\'da üretiliyor ve 15 saniyelik video promptu yazılıyor...' }), err);
           if (!r) return;
@@ -1105,10 +1199,10 @@ function wCine(resume) {
     const more = async () => {
       const r = await safe(() => job('Devam storyboard\'u hazırlanıyor', async () => {
         const lastFrame = await call('video.lastFrame', { file: W.allClips[W.allClips.length - 1], dir: W.dir });
-        const nx = await call('chat.json', { template: 'cinematicStoryboardNext', params: { characterDesc: W.charDesc, storySoFar: W.storyLog, prevPanels: W.prevPanels, userDirection: dirInput.value.trim() }, files: [W.lastSb] });
+        const nx = await call('chat.json', { template: 'cinematicStoryboardNext', params: { characterDesc: W.charDesc, storySoFar: W.storyLog, prevPanels: W.prevPanels, userDirection: dirInput.value.trim(), aspect: W.aspect }, files: [W.lastSb || lastFrame] });
         // Karakter görseli ve önceki storyboard Flow kütüphanesinden referans olarak eklenir
-        const sbImg = await call('flow.image', { prompt: nx.storyboard_image_prompt, files: [W.kit, W.lastSb], dir: W.dir, name: `storyboard-${(W.part || 1) + 1}.png`, aspect: '16:9' });
-        const vp = await call('chat.json', { template: 'cinematicVideo', params: { characterDesc: W.charDesc, panels: nx.panels, isContinuation: true, aspect: W.aspect }, files: [W.kit, sbImg, lastFrame] });
+        const sbImg = await call('flow.image', { prompt: nx.storyboard_image_prompt, files: [W.kit, W.lastSb || lastFrame], dir: W.dir, name: `storyboard-${(W.part || 1) + 1}-${Date.now().toString(36)}.png`, aspect: W.aspect });
+        const vp = await call('chat.json', { template: 'cinematicVideo', params: { characterDesc: W.charDesc, panels: nx.panels, isContinuation: true, aspect: W.aspect, camera: W.camera }, files: [W.kit, sbImg, lastFrame] });
         return { nx, sbImg, vp, lastFrame };
       }, { stoppable: true, hint: 'Devam storyboard\'u üretiliyor ve 15 saniyelik video promptu yazılıyor...' }), err);
       if (!r) return;
@@ -1137,7 +1231,7 @@ function wCine(resume) {
         h('button', { class: 'btn', onclick: renderAll }, 'Render al (tek video)')),
       h('div', { class: 'card stack', style: 'margin-top:20px' },
         h('h2', {}, 'Hikaye burada bitmesin 🚀'), h('p', { class: 'sub', style: 'margin:0' }, 'İstediğiniz kadar uzatabilirsiniz. Her bölüm için öncekinin devamı olan yeni bir storyboard ve 15 saniyelik video üretilir.'),
-        dirInput, h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onclick: suggest }, '✨ Bana fikir ver'), ideas),
+        dirInput, cameraPicker(W), h('div', { class: 'row' }, h('button', { class: 'btn ghost small', onclick: suggest }, '✨ Bana fikir ver'), ideas),
         h('button', { class: 'btn', onclick: more }, 'Hikayeyi devam ettir'), err)));
   };
   if (!resume) return step1();

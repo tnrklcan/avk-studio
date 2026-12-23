@@ -1,4 +1,5 @@
 // Arayüzde "kaldığı yerden devam" testi (kredisiz, sahte yapay zeka): electron test/diag-resume-ui.js <çıktı klasörü>
+process.env.AVK_TEST = '1'; process.env.AVK_DEV = '1'; // gerçek kullanıcı ayarlarına asla yazma
 const { app, ipcMain } = require('electron');
 const fs = require('fs'); const path = require('path'); const os = require('os');
 const out = process.argv[2] || os.tmpdir();
@@ -45,7 +46,7 @@ app.whenReady().then(async () => {
     fs.writeFileSync(path.join(dir, 'k1.mp4'), 'v');
     fs.writeFileSync(path.join(dir, 'klip-durumu.json'), JSON.stringify([{ key: '8|one', file: 'k1.mp4' }]));
     await restart(); await click('Kaldığım yerden devam et');
-    await expect('1 klip daha önce üretildi'); await shot('2-devam');
+    console.log('DBG', JSON.stringify(Object.values(store.get('drafts')).map(d=>[d.dir===dir, d.state.review && d.state.review.clips, fs.existsSync(path.join(dir,'klip-durumu.json')) && fs.readFileSync(path.join(dir,'klip-durumu.json'),'utf8')]))); await expect('1 klip üretildi'); await shot('2-devam');
     // Sinematik
     store.set('drafts', {});
     await restart(); await js(`startMode('cine'); document.querySelector('textarea').value='Ayda savaşan bir asker'; 1`);

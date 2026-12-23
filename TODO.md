@@ -1,10 +1,31 @@
 # TODO - AVK Sinema (eski ad: AVK Studio)
-**Son güncelleme:** 13 Aralık 2026
-**Devam eden iş:** v0.3.2 yayında; üyelere duyuru paylaşılacak.
+**Son güncelleme:** 24 Aralık 2026
+
+## 24 Ara (gece): v0.4.0 — Video Oluşturma + Sıfırdan Video + kredi koruması
+- Sol menüde tek "Video Oluşturma" bölümü (`src/video.js`); yeni "Sıfırdan Video" sihirbazı: fikir → karakter → plan (ücretsiz) → başlangıç kareleri (ücretsiz) → video
+- Kredi koruması: onay penceresi, "önce 1 klip dene", cümle uzunluğu kontrolü, Flow'dan indirilen videoyu klip yapma, model/süre üretimden önce doğrulanır (`lib/flow.js`, `lib/clips.js`)
+- Sinematik: kamera hareketi + tür seçimi (Skool dersi), Devam serileriniz, eldeki videoya devam; animasyona 11 yeni konsept
+- Kredisiz testler: `test/ui-video.js`, `test/diag-resume-ui.js`, `test/diag-video-real.js` (gerçek ChatGPT + Flow, "Oluştur"a basılmadan)
+- [ ] Gerçek video üretimi yeni sürümde denenmedi (kredi onayı gerekir): 1 adet "Sıfırdan Video" 8 sn (24 kredi); Veo Lite seçeneği de denenmedi (10 kredi)
+- [ ] Windows'ta denenmedi; üyelere duyuru yazılacak
+
+## 24 Ara: karakter kiti 3 bölmeli sayfa
+- Solda yakın plan, ortada önden boy (yüz bulanık), sağda arkadan boy → `lib/kit.js` (görsel stüdyosu + video modları aynı düzen). Stüdyoda test edildi; video modlarındaki kit denenmedi
+- Kite isteğe bağlı boy (cm) ve kilo (kg) alanı eklendi (görsel stüdyosu; 160 cm/85 kg testi geçti)
+
+## 23-24 Ara: Görsel Oluşturma stüdyosu + açık tema (v0.4.0)
+- 10 araç: sıfırdan, karakter kiti, yeni karakter, sahne, ürün, düzenle, 4K, kamera açıları, gerçek fotoğrafa yerleştir, birleştir + Görsellerim galerisi → `lib/studio.js`, `src/image.js` (promptlar Skool Bölüm 2)
+- Açık tema, VoiceStudio tarzı üst çubuk/sol menü → `src/styles.css`, `src/app.js` (topbar, viewHome); kapaklar `assets/art/img-*.jpg`
+- Flow görselleri 2K; 4K bu hesapta kilitli, 4K büyüt aracı yerelde 4096'ya tamamlar
+- Referans yüklemede ~90 sn gereksiz bekleme düzeltildi (`lib/flow.js`)
+- Testler: `test/diag-studio.js` (gerçek Flow, tüm araçlar geçti), arayüzden 1 uçtan uca üretim geçti. Sürükle-bırak elle denenmedi
+- [x] v0.4.0 olarak yayınlandı
+**Devam eden iş:** v0.3.3 yayında (17 Ara, 8 dosya); B Sirin güncelleyecek, üyelere duyuru paylaşılacak.
 
 ## 17 Ara: Mac'te "İndirme sayfasını aç" düğmesi çalışmıyordu (B Sirin raporu 17-1518)
-- Sebep: web adresi `shell.openPath` ile açılıyordu → `main.js` (files.openDir) artık `openExternal`; düğme "Yeni sürümü indir" oldu, DMG'yi doğrudan indirir. Henüz YAYINLANMADI (v0.3.3)
-- [ ] v0.3.3 yayınla; B Sirin v0.3.2'yi direkt linkten indirsin
+- Sebep: web adresi `shell.openPath` ile açılıyordu → `main.js` (files.openDir) artık `openExternal`; düğme "Yeni sürümü indir" oldu, DMG'yi doğrudan indirir. v0.3.3 commit + etiket gönderildi (Actions run 50056678336)
+- [x] v0.3.3 YAYINDA (17 Ara; Intel Mac derlemesi GitHub yoğunluğundan 3. denemede bitti)
+- [ ] B Sirin güncel sürümü direkt linkten indirsin: https://github.com/tnrklcan/avk-studio/releases/latest/download/AVK-Sinema-Mac-arm64.dmg
 
 ## 16 Ara: UGC/Zaman Yolculuğu yüklenen görsel artık doğrudan kullanılır (kit üretimi isteğe bağlı kutu) → `src/app.js` characterStep; v0.3.2'ye girecek
 
