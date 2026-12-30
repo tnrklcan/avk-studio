@@ -1,5 +1,18 @@
 # TODO - AVK Sinema (eski ad: AVK Studio)
-**Son güncelleme:** 24 Aralık 2026
+**Son güncelleme:** 30 Aralık 2026
+
+## 30 Ara: hata raporu 30-2208 (Windows üyesi, v0.4.0) — v0.4.1 ile yayınlandı
+- "Unterminated string in JSON": Claude cevabı yazım bitmeden okunuyordu; her denemede mesaj yeniden gönderilip ücretsiz hak tükeniyordu → `lib/chat.js` artık JSON tamamlanana kadar bekliyor
+- Mesaj hakkı bitince açık "hakkınız doldu" uyarısı veriyor (eskiden 30 sn tıklama hatası)
+- Sahte sayfayla test edildi; gerçek Claude ile denenmedi
+- [ ] Raporu gönderen üyeye güncellemesini söyle
+
+## SABAH NOTU (24 Ara)
+- v0.4.0 YAYINDA: 8 dosya, Windows + iki Mac indirme linki çalışıyor. İlk Mac derlemesi GitHub'da boş sunucu olmadığı için düştü, 4. denemede tamamlandı
+- Windows üyeleri güncellemeyi otomatik alır; Mac üyeleri programdaki "Yeni sürümü indir" düğmesiyle indirip kurar
+- Sizden beklenen: 1 gerçek video denemesi (Sıfırdan Video, 8 sn, 24 kredi). Kredi harcamamak için gerçek video üretmedim
+- GitHub'dan ek beceri kurmadım, gerek olmadı
+- Test sırasında programın ayar dosyasına sahte kayıtlar yazdım; temizledim (kayıt klasörü varsayılana döndü: Belgeler/AVK Studio). Ayarlar'dan özel klasör seçmiştiyseniz yeniden seçin
 
 ## 24 Ara (gece): v0.4.0 — Video Oluşturma + Sıfırdan Video + kredi koruması
 - Sol menüde tek "Video Oluşturma" bölümü (`src/video.js`); yeni "Sıfırdan Video" sihirbazı: fikir → karakter → plan (ücretsiz) → başlangıç kareleri (ücretsiz) → video
