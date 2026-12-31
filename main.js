@@ -37,7 +37,7 @@ function createWindow() {
     width: 1360, height: 860, minWidth: 980, minHeight: 660,
     title: 'AVK Sinema',
     icon: path.join(__dirname, 'assets', 'icon.png'),
-    backgroundColor: '#F6F5FB',
+    backgroundColor: '#F5F5F7',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, autoplayPolicy: 'no-user-gesture-required' }
   });

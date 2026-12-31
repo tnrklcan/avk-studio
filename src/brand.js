@@ -1,14 +1,12 @@
-/* Marka simgesi ve ikonlar (satır içi SVG). Renkler: Yeni-Stil paleti. */
+/* Marka simgesi ve ikonlar (satır içi SVG). Maskot: Klak. */
 'use strict';
-const PLAY = 'M48 52q0-12 11-6l45 28q9 6 0 12l-45 28q-11 6-11-6z';
-const STAR = 'M112 20q3 17 20 20q-17 3-20 20q-3-17-20-20q17-3 20-20z';
-let markId = 0;
+const CLAP = '<path d="M36 97 C31 98 26 95 25 90 L20 66 C18 57 23 49 32 47 L70 40 L58 91 Z"/><path d="M84 37 L126 29 L114 80 L72 88 Z"/><path d="M140 26 L182 18 L170 69 L128 77 Z"/><path d="M196 15 L207 13 C216 11 225 17 227 26 L231 46 C232 52 229 57 223 58 L184 66 Z"/>';
+const BODY = '<path d="M30 130 C30 115 40 105 55 105 L193 105 C214 105 228 119 228 140 L228 178 C228 216 201 240 163 240 L95 240 C57 240 30 214 30 176 Z"/>';
 function brandMark(size) {
-  const id = 'bm' + (++markId);
-  return `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 150 150" aria-hidden="true">
-<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#267cde"/><stop offset=".3" stop-color="#775ce7"/><stop offset=".55" stop-color="#ad43bf"/><stop offset=".76" stop-color="#db3f85"/><stop offset="1" stop-color="#db7039"/></linearGradient></defs>
-<rect class="m-tile" width="150" height="150" rx="38" fill="url(#${id})"/>
-<path class="m-play" fill="#fff" d="${PLAY}"/><path class="m-star" fill="#fff" d="${STAR}"/></svg>`;
+  return `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 256 256" aria-hidden="true">
+<g class="m-clap" fill="#1d1d1f">${CLAP}</g>
+<g class="m-body"><g fill="#1d1d1f">${BODY}</g>
+<g class="m-eyes" fill="#fff"><rect x="116.5" y="142" width="23" height="44" rx="11.5"/><rect x="163.5" y="142" width="23" height="44" rx="11.5"/></g></g></svg>`;
 }
 const icon = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
